@@ -21,6 +21,9 @@ simulacion/data/para-drive/*.rar
 # Archivos temporales de documentación
 propuesta-primera-entrega/tmp/pdfs/
 
+# Autogenerado por Next.js (dev/build); cada instancia lo regenera
+web/next-env.d.ts
+
 # Archivos auxiliares generados por LaTeX
 *.aux
 *.log
