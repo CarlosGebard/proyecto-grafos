@@ -1,0 +1,23 @@
+{
+  "instancia": "yumbel-criterio",
+  "n": 25,
+  "k": 5,
+  "aristas_gconn": 125,
+  "delta_medio": 10.0,
+  "delta_max": 16,
+  "aislados": 0,
+  "combinaciones_sigma": 68405,
+  "mayorante_teórico": 70838109,
+  "conexos_reales": 26610,
+  "evaluaciones_con_poda": 26610,
+  "tasa_poda": 0.0,
+  "pares_con_solape": 199,
+  "solape_medio": 3.59,
+  "solape_maximo": 22,
+  "enlaces_con_solape": 112,
+  "solape_enlaces_medio": 4.03,
+  "solape_enlaces_maximo": 18,
+  "exacto_conectado": 9399.0,
+  "goloso": 9399.0,
+  "razon_goloso": 1.0
+}

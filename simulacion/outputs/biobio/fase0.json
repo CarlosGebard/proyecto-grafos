@@ -1,0 +1,23 @@
+{
+  "instancia": "biobio",
+  "n": 40,
+  "k": 5,
+  "aristas_gconn": 504,
+  "delta_medio": 25.2,
+  "delta_max": 36,
+  "aislados": 0,
+  "combinaciones_sigma": 760098,
+  "mayorante_teórico": 3312066561,
+  "conexos_reales": 470845,
+  "evaluaciones_con_poda": 470845,
+  "tasa_poda": 0.0,
+  "pares_con_solape": 718,
+  "solape_medio": 5.97,
+  "solape_maximo": 25,
+  "enlaces_con_solape": 501,
+  "solape_enlaces_medio": 7.25,
+  "solape_enlaces_maximo": 25,
+  "exacto_conectado": 3752.0,
+  "goloso": 3752.0,
+  "razon_goloso": 1.0
+}

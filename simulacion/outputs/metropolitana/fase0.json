@@ -1,0 +1,23 @@
+{
+  "instancia": "metropolitana",
+  "n": 35,
+  "k": 5,
+  "aristas_gconn": 424,
+  "delta_medio": 24.23,
+  "delta_max": 31,
+  "aislados": 0,
+  "combinaciones_sigma": 384167,
+  "mayorante_teórico": 1567074030,
+  "conexos_reales": 278087,
+  "evaluaciones_con_poda": 278087,
+  "tasa_poda": 0.0,
+  "pares_con_solape": 532,
+  "solape_medio": 91.63,
+  "solape_maximo": 258,
+  "enlaces_con_solape": 424,
+  "solape_enlaces_medio": 97.81,
+  "solape_enlaces_maximo": 258,
+  "exacto_conectado": 26136.0,
+  "goloso": 26136.0,
+  "razon_goloso": 1.0
+}

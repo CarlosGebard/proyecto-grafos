@@ -101,3 +101,32 @@ retícula regular.
 5. **El solape entre enlazadas crece** (5–92 localidades compartidas de
    media): el objetivo-unión es aún más indispensable que con la grilla;
    optimizar por suma por antena sobredimensionaría el cobertura.
+
+## Criterio vigente (filtro de agua + Copernicus GLO-30, medición 01-12-2026)
+
+Re-medición de la sección anterior sobre los artefactos versionados vigentes
+(`outputs/{biobio,metropolitana,yumbel-criterio}`, corridas del 19-11 con
+ADR 0018 y labels DEM corregidos del 01-12; `fase0.json` versionado en cada
+directorio). Metropolitana queda en n=35 por las 5 candidatas excluidas sobre
+la Laguna de Aculeo; Biobío y Yumbel cambian de instancia DEM (ALOS →
+Copernicus GLO-30), lo que modifica su óptimo (4.467→3.752 y 12.063→9.399 hab).
+
+| Criterio, k=5 | Biobío | Metropolitana | Yumbel |
+| --- | --- | --- | --- |
+| Candidatos n | 40 | 35 | 25 |
+| Aristas G_conn | 504 | 424 | 125 |
+| Δ̄ / Δ máx | 25,2 / 36 | 24,23 / 31 | 10,0 / 16 |
+| Combinaciones fuerza bruta | 760.098 | 384.167 | 68.405 |
+| Subconjuntos conexos reales (ESU) | 470.845 | 278.087 | 26.610 |
+| Reducción por ESU | 38 % | 28 % | 61 % |
+| Solape medio/máx entre enlazadas | 7,25 / 25 | 97,81 / 258 | 4,03 / 18 |
+| Exacto conectado (hab) | 3.752 (71,69 %) | 26.136 (92,23 %) | 9.399 (30,39 %) |
+| Goloso (hab) | 3.752 | 26.136 | 9.399 |
+| Razón goloso/exacto | 1,000 | 1,000 | 1,000 |
+
+Lectura: el régimen Δ acotado se mantiene (Δ̄ 10,0–25,2, Δ máx 36); ESU reduce
+el espacio 28–61 % y todas las instancias caben en sus presupuestos. El solape
+entre enlazadas sigue concentrado en Metropolitana (media 98 localidades,
+máx. 258). La comparación criterio-vs-retícula (+4,91/+4,01 p.p.) es controlada
+sólo dentro de la configuración ADR 0007 de la sección anterior; la vigente
+cambia además la instancia DEM y añade el filtro de agua.

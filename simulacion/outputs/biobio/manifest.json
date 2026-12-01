@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-11-19T17:45:21.864914+00:00",
+  "created_utc": "2026-12-01T20:19:24.361771+00:00",
   "config": {
     "region": "biobio",
     "bbox": [
@@ -23,13 +23,13 @@
     "dem_source": "alos",
     "hypsometric_palette": "warm_humid",
     "dem": "outputs/biobio/dem.tif",
-    "dem_label": "ALOS PALSAR Biobío / CIREN-IDE Chile (corte versionado reutilizado)",
+    "dem_label": "Copernicus DEM GLO-30 (corte versionado reutilizado, descarga 07-11-2026)",
     "population": null,
     "population_field": "HABITANTES",
     "id_field": "ID",
     "layer": null,
     "data_dir": "data",
-    "output": "outputs/run-agua-biobio",
+    "output": "outputs/run-labels-biobio",
     "download_population": false,
     "download_osm_roads": false,
     "osm_roads": null,
@@ -37,7 +37,7 @@
     "prc_mode": "screening",
     "sensitive_directory": null,
     "exclude_water": true,
-    "water_file": "data/downloads/osm-water/biobio.geojson",
+    "water_file": "outputs/biobio/water.geojson",
     "max_evaluations": 2000000,
     "gateways": null,
     "min_population": null,
@@ -54,14 +54,14 @@
   ],
   "metric_crs": "EPSG:32718",
   "timings_seconds": {
-    "population": 1.4017278450000958,
-    "dem": 0.06226058199990803,
-    "water_constraints": 0.13100498899984814,
-    "candidates": 0.1310824190004496,
-    "coverage_graph": 0.3191432760004318,
-    "connectivity_graph": 0.08569858800001384,
-    "visualization": 2.232614955999452,
-    "terrain_export": 0.07079084799988777
+    "population": 3.048296685999958,
+    "dem": 0.1486884790010663,
+    "water_constraints": 0.24780197600011888,
+    "candidates": 0.2479720150004141,
+    "coverage_graph": 0.4161133260004135,
+    "connectivity_graph": 0.10955056100101501,
+    "visualization": 2.325783809999848,
+    "terrain_export": 0.08080962999883923
   },
   "population": {
     "source": "https://proactiva.subdere.gov.cl/handle/123456789/523",
@@ -96,6 +96,11 @@
         "bytes": 199139000
       },
       {
+        "path": "data/prepared/subdere/SHP/LCA_2021.shp.xml",
+        "sha256": "af92bc19b308f44dd3e058d0df3c6c25ffc6112d10cbbe6819f2a45f94570907",
+        "bytes": 27317
+      },
+      {
         "path": "data/prepared/subdere/SHP/LCA_2021.shx",
         "sha256": "df620a931e094a8e8f8f5caac364a83755f83a3d099c7b3faaba4452bfb6d741",
         "bytes": 234148
@@ -103,7 +108,7 @@
     ]
   },
   "dem": {
-    "dataset": "ALOS PALSAR Biobío / CIREN-IDE Chile (corte versionado reutilizado)",
+    "dataset": "Copernicus DEM GLO-30 (corte versionado reutilizado, descarga 07-11-2026)",
     "sources": [
       "outputs/biobio/dem.tif"
     ],
@@ -168,7 +173,7 @@
     "generated": 40,
     "kept": 40,
     "excluded": 0,
-    "source": "instantánea data/downloads/osm-water/biobio.geojson",
+    "source": "instantánea outputs/biobio/water.geojson",
     "attribution": "© OpenStreetMap contributors",
     "num_features": 10
   },
@@ -204,6 +209,6 @@
     "pyproj": "3.8.0",
     "matplotlib": "3.11.1"
   },
-  "python": "3.14.8",
-  "pipeline_runtime_seconds": 15.424419419000515
+  "python": "3.12.16",
+  "pipeline_runtime_seconds": 19.48092624400124
 }
