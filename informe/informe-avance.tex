@@ -44,13 +44,13 @@
 \section{Resumen}
 Este informe presenta el avance del proyecto: un prototipo de prefactibilidad que selecciona hasta $k$ sitios de antena maximizando la \emph{población única} potencialmente cubierta en un territorio, con cobertura definida por distancia y línea de vista (LOS) sobre un modelo digital de elevación (DEM), filtro territorial por Plan Regulador Comunal (PRC) y conectividad obligatoria entre las antenas seleccionadas con salida a Internet (gateways). El informe se organiza según las secciones del curso: usuario (\S\ref{sec:usuario}), problema (\S\ref{sec:problema}), objetivos (\S\ref{sec:objetivos}) y modelo con prototipo de solución (\S\ref{sec:modelo}).
 
-Respecto de la propuesta de septiembre, el proyecto avanza en tres frentes: el algoritmo fue rediseñado siguiendo la literatura de \emph{Connected Maximum Coverage} (enumeración canónica de subconjuntos conexos con objetivo incremental como unión, cota mayorante y baseline goloso); los candidatos se generan por criterio geométrico sobre datos reales (DEM Copernicus GLO-30 y población SUBDERE/Censo); y los tres pilotos reales fueron medidos con este motor. La relación con la propuesta de septiembre se resume en el Anexo~\ref{anexo:cambios}.
+El estado del proyecto se resume en tres frentes: el algoritmo sigue la literatura de \emph{Connected Maximum Coverage} (enumeración canónica de subconjuntos conexos con objetivo incremental como unión, cota mayorante y baseline goloso); los candidatos se generan por criterio geométrico sobre datos reales (DEM Copernicus GLO-30 y población Censo 2017 de la base de localidades de SUBDERE); y los tres pilotos reales fueron medidos con este motor. La relación con la propuesta de septiembre se resume en el Anexo~\ref{anexo:cambios}.
 
 \section{Usuario}
 \label{sec:usuario}
 
 \subsection{Perfil y rubro}
-El usuario directo es el profesional técnico de una \userrole: por ejemplo, el equipo de planificación de un gobierno regional (GORE), una municipalidad rural o un programa público de conectividad asociado a SUBTEL. Su rubro es la planificación territorial de infraestructura: prepara carteras de proyectos de conectividad para localidades rurales y aisladas, donde los recursos permiten intervenir sólo un número limitado de ubicaciones. Estas unidades tienen ese mandato: los gobiernos regionales planifican el desarrollo de su territorio a través de sus divisiones de planificación (Ley 19.175 \cite{ley19175}); en el nivel comunal, la Secretaría Comunal de Planificación de cada municipalidad prepara los instrumentos de planificación comunal bajo la Ley 18.695 \cite{ley18695}; y SUBTEL promueve la conectividad rural mediante el Fondo de Desarrollo de las Telecomunicaciones \cite{subtelfdt}, en un país donde la brecha de conectividad rural está medida y publicada periódicamente \cite{paisdigital2026}.
+El usuario directo es el profesional técnico de una \userrole: por ejemplo, el equipo de planificación de un gobierno regional (GORE), una municipalidad rural o un programa público de conectividad asociado a SUBTEL. Su rubro es la planificación territorial de infraestructura: prepara carteras de proyectos de conectividad para localidades rurales y aisladas, donde los recursos permiten intervenir sólo un número limitado de ubicaciones. Estas unidades tienen ese mandato: los gobiernos regionales planifican el desarrollo de su territorio a través de su División de Planificación y Desarrollo Regional (Ley 19.175, art. 68 \cite{ley19175}); en el nivel comunal, la Secretaría Comunal de Planificación de cada municipalidad asesora al alcalde y al concejo y elabora el plan regulador comunal (Ley 18.695, art. 21 \cite{ley18695}); y SUBTEL promueve el aumento de cobertura de telecomunicaciones en áreas rurales mediante el Fondo de Desarrollo de las Telecomunicaciones \cite{subtelfdt}.
 
 Sus funciones principales son:
 \begin{itemize}
@@ -86,13 +86,12 @@ DEM (las tres ventanas) & \multicolumn{3}{c}{Copernicus GLO-30, 30 m} \\
 \label{tab:ventanas}
 \end{table}
 
-En las tres ventanas la demanda está inventariada y el relieve la condiciona: en Yumbel la topografía separa las localidades de los emplazamientos altos disponibles, y en las ventanas con localidades próximas entre sí varios sitios alcanzan a las mismas. Cuantificar cuál selección conjunta de sitios es mejor, ni siquiera aproximarla, no es posible con el flujo actual: esa etapa intermedia es la que falta.
+En las tres ventanas la demanda está inventariada y el relieve la condiciona: en Yumbel la topografía separa las localidades de los emplazamientos altos disponibles, y en las ventanas con localidades próximas entre sí varios sitios alcanzan a las mismas. Qué selección conjunta de sitios es mejor no queda cuantificado en el flujo actual: esa etapa intermedia es la que falta.
 
 \subsection{Brecha}
 \label{sec:brecha}
-El flujo actual compara candidatos de manera \emph{individual}: para cada sitio se revisa en el mapa qué localidades caen dentro de su radio nominal y se escogen los de mayor cobertura aparente. Ese procedimiento falla por tres razones. Primera, los radios se solapan: cuando dos sitios alcanzan a las mismas localidades, sumar sus coberturas individuales sobreestima la población realmente alcanzada; la magnitud del solape se cuantifica sobre los pilotos en \S\ref{sec:prototipo}. Segunda, el radio nominal ignora el relieve: un sitio que el mapa muestra como cubridor puede no tener línea de vista hasta la localidad. Tercera, el resultado no es repetible: al cambiar el presupuesto $k$, el área o los datos, la selección se rehace a mano y produce respuestas distintas.
+El flujo actual compara candidatos de manera \emph{individual}: para cada sitio se revisa en el mapa qué localidades caen dentro de su radio nominal y se escogen los de mayor cobertura aparente. Ese procedimiento falla por tres razones. Primera, los radios se solapan: cuando dos sitios alcanzan a las mismas localidades, sumar sus coberturas individuales sobreestima la población realmente alcanzada; la magnitud del solape se cuantifica sobre los pilotos en \S\ref{sec:prototipo}. Segunda, el radio nominal ignora el relieve: un sitio que en el mapa parece cubrir una localidad puede no tener línea de vista hasta ella. Tercera, el resultado no es repetible: al cambiar el presupuesto $k$, el área o los datos, la selección se rehace a mano y produce respuestas distintas.
 
-El proyecto aporta el procedimiento que falta: dado un límite de recursos $k$, selecciona un conjunto de sitios conectados entre sí y con salida a Internet, cuenta cada localidad una sola vez, verifica la línea de vista sobre el DEM y produce el mismo resultado ante las mismas entradas.
 
 \subsection{Definición operacional}
 Dada un área de estudio, ubicaciones candidatas (filtradas territorialmente por el PRC) y un máximo $k$ de instalaciones, escoger hasta $k$ candidatos \emph{conectados} para maximizar la población de localidades potencialmente cubiertas, contabilizando cada localidad una sola vez. La cobertura exige distancia bajo el radio efectivo del candidato y línea de vista sobre el DEM.
@@ -106,7 +105,7 @@ Dada un área de estudio, ubicaciones candidatas (filtradas territorialmente por
 \textbf{Dimensión} & \textbf{Definición} \\
 \midrule
 Espacial / territorial & Área de estudio en UTM local (WGS 84, zonas 18S/19S según ventana); DEM Copernicus GLO-30 a 30 m para evaluar obstrucciones de línea de vista. \\
-Demanda & Localidades con geometría y población conocida (SUBDERE/Censo); cada localidad conserva su peso poblacional. \\
+Demanda & Localidades con geometría y población conocida (Censo 2017, base de localidades de SUBDERE); cada localidad conserva su peso poblacional. \\
 Regulatoria & PRC vigente filtra candidatos como \emph{screening} territorial; establecimientos sensibles (OGUC 116 bis E, Ley 20.599) excluyen sitios inmediatos. \\
 Técnica & Radio efectivo por clase de potencia de antena; conectividad entre antenas requiere distancia válida y LOS entre ambas; gateways con salida a Internet. \\
 Temporal & Decisión de cartera en la fase de prefactibilidad (antes de diseño detallado); los datos se fijan por corrida con fuente y CRS registrados. \\
@@ -129,7 +128,7 @@ Diseñar, implementar y evaluar un prototipo basado en grafos que, dados territo
 
 \subsection{Objetivos específicos}
 \begin{enumerate}
-\item \textbf{Modelo formal} fundamentado en literatura: mapear el problema a \emph{Connected Maximum Coverage} (variante PartialConRBDS) y derivar de ese análisis la estrategia algorítmica (\S\ref{sec:algoritmo}).
+\item \textbf{Modelo formal} fundamentado en literatura: mapear el problema a la variante de optimización con pesos de PartialConRBDS (el modelo que captura \emph{Connected Maximum Coverage}) y derivar de ese análisis la estrategia algorítmica (\S\ref{sec:algoritmo}).
 \item \textbf{Construcción geográfica del grafo}: exhaustividad permitida sólo aquí (LOS par a par sobre el DEM, paso $\le$ medio píxel); candidatos por criterio geométrico, no retícula.
 \item \textbf{Motor exacto} con enumeración canónica de subconjuntos conexos, objetivo incremental como unión, cota mayorante y desempate lexicográfico reproducible; baseline goloso para el contraste rápido-vs-óptimo.
 \item \textbf{Validación}: oráculo independiente (fuerza bruta) sobre instancias sintéticas y tres pilotos reales, con una medición previa del régimen real del grafo de enlaces antes de comprometer rendimientos.
@@ -144,7 +143,7 @@ La Tabla~\ref{tab:ventanas} cuantifica la situación de partida y \S\ref{sec:bre
 
 \subsection{Revisión de literatura y posición del problema}
 \label{sec:literatura}
-El problema se mapea al problema \textbf{PartialConRBDS} de \cite{itcs2026}, la referencia estándar en \emph{Connected Maximum Coverage} con conectividad obligatoria: se recibe un grafo bipartito de cobertura $G_{cov} = (R \cup B, E')$ (rojos = candidatos, azules = localidades), un grafo auxiliar $G_{conn}$ sobre $R$, y enteros $k, t$; se pide $S \subseteq R$ con $|S| \le k$, $G_{conn}[S]$ conexo y población alcanzada $\ge t$. Nuestro problema es su variante (i) de optimización con pesos en $B$; la estrategia algorítmica se deriva de su análisis de complejidad. Lo que la literatura establece y nosotros usamos:
+El problema se mapea al problema \textbf{PartialConRBDS} de \cite{itcs2026}, el modelo que captura \emph{Connected Maximum Coverage} con conectividad obligatoria: se recibe un grafo bipartito de cobertura $G_{cov} = (R \cup B, E')$ (rojos = candidatos, azules = localidades), un grafo auxiliar $G_{conn}$ sobre $R$, y enteros $k, t$; se pide $S \subseteq R$ con $|S| \le k$, $G_{conn}[S]$ conexo y población alcanzada $\ge t$. Nuestro problema es su variante (i) de optimización con pesos en $B$; la estrategia algorítmica se deriva de su análisis de complejidad. Lo que la literatura establece y nosotros usamos:
 
 \begin{table}[H]
 \centering\small
@@ -154,8 +153,8 @@ El problema se mapea al problema \textbf{PartialConRBDS} de \cite{itcs2026}, la 
 \midrule
 W[1]-duro en $k$, incluso con $G_{conn}$ clique o estrella \cite{itcs2026} & No hay algoritmo general rápido parametrizado sólo por $k$; hay que explotar la estructura de la instancia. \\
 Salvo $P = NP$, no hay aproximación polinomial $(1, 1-1/e+\varepsilon)$ \cite{itcs2026} & El goloso clásico $(1-1/e)$ está en el techo polinomial; el contraste rápido-vs-óptimo se hace con instancias exactas. \\
-Obstáculo de aditividad (\S1.2 de \cite{itcs2026}): $w(S) \neq |N(S)|$; los solapes rompen la submodularidad útil & El objetivo debe computarse como \emph{unión} incremental, nunca suma por antena. \\
-$\Delta(G_{conn})$ acotado (\S1.3 de \cite{itcs2026}), donde $\Delta$ es el grado máximo del grafo de enlaces: el mayor número de vecinos que un candidato alcanza con distancia válida y LOS & \textbf{Núcleo elegido}: enumerar los $n \cdot \Delta^{O(k)}$ subconjuntos conexos es FPT en $k+\Delta$, \emph{exacto}; en una instancia territorial, distancia + LOS acotan $\Delta$, y se verifica empíricamente (\S\ref{sec:algoritmo}). \\
+Obstáculo de aditividad (\S1.2 de \cite{itcs2026}): $w(S) \neq |N(S)|$; los solapes impiden una función de peso aditiva por antena & El objetivo debe computarse como \emph{unión} incremental, nunca suma por antena. \\
+$\Delta(G_{conn})$ acotado (\S1.3 de \cite{itcs2026}), donde $\Delta$ es el grado máximo del grafo de enlaces: el mayor número de vecinos que un candidato alcanza con distancia válida y LOS & \textbf{Enumeración exacta}: los subconjuntos conexos son a lo más $n \cdot \Delta^{O(k)}$, FPT en $k+\Delta$ cuando $\Delta \ll n$. En los pilotos $\Delta$ es cercano a $n$ y el costo lo acota el tope de candidatos (\S\ref{sec:algoritmo}). \\
 ESU \cite{wernicke2006}: enumeración canónica de subconjuntos conexos, cada uno generado una sola vez & Base del motor: elimina por construcción los subconjuntos desconectos y duplicados de la fuerza bruta. \\
 EPAS/PAS y exacto $(2e)^{t+o(t)}$ (Teoremas 1, 2, 4 de \cite{itcs2026}); bicriterios de \cite{dangelo2025} & Documentados como techo teórico, no implementados: el activo del proyecto es el óptimo exacto de la instancia. \\
 \bottomrule
@@ -180,9 +179,9 @@ sujeto a $|S| \le k$, $G_{conn}[S]$ conexo y $S \cap G \neq \emptyset$ (si $G \n
 
 \subsection{Justificación del método}
 \label{sec:algoritmo}
-\textbf{Por qué no fuerza bruta.} Con $n = 40$ candidatos y $k = 5$, las combinaciones totales suman $\sum_{r \le 5}\binom{40}{r} = 760.098$ y crecen $\binom{n}{k}$-ápticamente: la enumeración completa no escala ni a una ventana comunal. La dureza de PartialConRBDS indica además que ninguna reformulación genérica será fácil: el algoritmo debe apoyarse en la estructura de la instancia.
+\textbf{Por qué no fuerza bruta.} Con $n = 40$ candidatos y $k = 5$, las combinaciones totales suman $\sum_{r \le 5}\binom{40}{r} = 760.098$ y crecen como $\binom{n}{k}$: la enumeración completa no escala ni a una ventana comunal. La dureza de PartialConRBDS indica además que ninguna reformulación genérica será fácil: el algoritmo debe apoyarse en la estructura de la instancia.
 
-\textbf{Por qué el régimen exacto es viable aquí.} Dos rasgos acotan $\Delta = \Delta(G_{conn})$, el grado máximo del grafo de enlaces (el número de vecinos de un candidato enlazables con distancia válida y LOS): la capa geográfica, que exige distancia válida y LOS para cada enlace, y la generación por criterio con tope \texttt{max\_candidates}. Con $\Delta$ acotado, enumerar los $n \cdot \Delta^{O(k)}$ subconjuntos conexos es FPT en $k+\Delta$ \cite{itcs2026}, y una medición previa sobre los pilotos (\S\ref{sec:prototipo}) lo \emph{verifica}: $\bar\Delta$ entre 10,0 y 25,2 con $\Delta_{\max} \le 36$.
+\textbf{Qué acota el costo del óptimo exacto.} El número de subconjuntos conexos de tamaño $\le k$ es a lo más $n \cdot \Delta^{O(k)}$, con $\Delta = \Delta(G_{conn})$ el grado máximo del grafo de enlaces (el número de vecinos de un candidato enlazables con distancia válida y LOS); cuando $\Delta \ll n$ la enumeración es FPT en $k+\Delta$ \cite{itcs2026}. En los pilotos ese régimen aún no se alcanza: $\Delta_{\max}$ es 36, 31 y 16 con $n$ = 40, 35 y 25, de modo que el costo lo acotan el tope \texttt{max\_candidates} y $k=5$, y el ahorro frente a la fuerza bruta viene de no generar subconjuntos desconexos (28\,\%--61\,\%, \S\ref{sec:prototipo}). En ventanas con radios menores o candidatos más separados, distancia + LOS reducirían $\Delta$ y el régimen FPT pasaría a aplicar; es lo que habrá que revalidar al escalar.
 
 \textbf{El motor.} Tres piezas sobre ESU \cite{wernicke2006}:
 \begin{itemize}
@@ -213,7 +212,7 @@ El pipeline de datos:
 
 \emph{Candidatos por criterio, no retícula.} Generación determinista en tres familias: anclas en las localidades (la demanda exacta), intersecciones de circunferencias de radio $\rho$ centradas en pares de localidades (sitios que cubren dos demandas, estilo Murray--Tong) y sitios altos del DEM con supresión no-máxima. Filtros en cadena: celdas sin dato excluidas; pendiente máxima; separación mínima entre candidatos; establecimientos sensibles (OGUC 116 bis E, Ley 20.599); tope por población alcanzable. El embudo en los pilotos: Biobío 6.887 puntos crudos $\to$ 40 finales; Metropolitana 95.878 $\to$ 40 generadas $\to$ 35 finales (cinco excluidas por caer sobre la Laguna de Aculeo con el filtro de agua); Yumbel 754.550 $\to$ 25.
 
-\emph{Fuentes.} Población SUBDERE (SHP de población por comuna, variable HABITANTES) \cite{subderepob}; límites comunales SUBDERE/IDE Chile; DEM Copernicus GLO-30 a 30 m \cite{copernicus} (ALOS PALSAR 12,5 m sólo en las corridas de comparación controlada de la configuración anterior); PRC desde MINVU/municipalidad; radios de referencia por clase de antena verificados contra fuentes primarias (ETSI TS 136 104, FCC 47 CFR §15.709 y TVWS, SUBTEL Res. 1985/2017).
+\emph{Fuentes.} Población Censo 2017 por entidad territorial, de la base de localidades de SUBDERE (SHP LCA\_2021, variable HABITANTES) \cite{subderepob}; límites comunales SUBDERE/IDE Chile; DEM Copernicus GLO-30 a 30 m \cite{copernicus} (ALOS PALSAR 12,5 m sólo en las corridas anteriores de Biobío y Yumbel); PRC desde MINVU/municipalidad; radios de referencia por clase de antena verificados contra fuentes primarias (ETSI TS 136 104, FCC 47 CFR §15.709 y TVWS, SUBTEL Res. 1985/2017).
 
 \section{Prototipo y resultados de avance}
 \label{sec:prototipo}
@@ -236,13 +235,13 @@ Solape medio/máx entre enlazadas & 7,25 / 25 & 97,81 / 258 & 4,03 / 18 \\
 Exacto conectado (hab) & 3.752 (71,69\,\%) & 26.136 (92,23\,\%) & 9.399 (30,39\,\%) \\
 \bottomrule
 \end{tabular}
-\caption{Medición previa sobre los artefactos versionados de cada piloto (con filtro de agua y DEM vigente): el régimen $\Delta$ acotado se confirma con datos.}
+\caption{Medición previa sobre los datos vigentes de cada piloto (filtro de agua, DEM Copernicus GLO-30): grado del grafo de enlaces, subconjuntos conexos y solape.}
 \label{tab:fase0}
 \end{table}
 
-El régimen que el método exacto necesita se observa en los pilotos: ESU elimina entre 28\,\% y 61\,\% de las combinaciones antes de evaluarlas, y los subconjuntos conexos quedan dentro de los presupuestos configurados (Yumbel: 26.610 frente a un presupuesto de 100.000). El solape mide el objetivo-unión: en Metropolitana las antenas enlazadas comparten en media 98 localidades (máx. 258), de modo que la suma por antena sobrestimaría la cobertura.
+El motor exacto se midió en los pilotos: el grado máximo es 36, 31 y 16 sobre 39, 34 y 24 vecinos posibles (grafos densos: el costo lo acota el tope de candidatos, no el grado), y ESU elimina entre 28\,\% y 61\,\% de las combinaciones antes de evaluarlas; los subconjuntos conexos quedan dentro de los presupuestos configurados (Yumbel: 26.610 frente a un presupuesto de 100.000). El solape mide el objetivo-unión: en Metropolitana las antenas enlazadas comparten en media 98 localidades (máx. 258), de modo que la suma por antena sobrestimaría la cobertura.
 
-Los valores vigentes difieren de los reportados al adoptar el criterio de candidatos por dos cambios posteriores del modelo, ambos documentados por corrida. El filtro de antenas sobre cuerpos de agua OSM excluyó cinco candidatas de Metropolitana dentro de la Laguna de Aculeo (26.254 $\to$ 26.136 hab) y no afectó a Biobío ni a Yumbel. La instancia DEM de Biobío y Yumbel cambió de ALOS a Copernicus GLO-30 al adoptar cortes versionados reproducibles (el archivo ALOS de esas ventanas no está disponible localmente), y con ella el óptimo de la instancia: Biobío 4.467 $\to$ 3.752 hab, Yumbel 12.063 $\to$ 9.399 hab. El motor es idéntico en ambas configuraciones.
+Los valores de la Tabla~\ref{tab:fase0} corresponden a la instancia vigente de cada piloto; su origen respecto de corridas anteriores se detalla en el Anexo~\ref{anexo:cambios}.
 
 El contraste rápido-vs-óptimo está implementado y medido:
 
@@ -261,7 +260,7 @@ Yumbel & 9.399 & 9.399 & 1,000 & 26.610 & 17$\times$ \\
 \label{tab:greedy}
 \end{table}
 
-El empate del goloso es consistente con instancias pequeñas y densas; la brecha, si existe, aparecerá en instancias mayores y quedará registrada por corrida (por construcción la razón está en $[0,1]$). Como control de consistencia del motor, se repitió la corrida sobre la generación de candidatos por retícula regular usada antes del criterio geométrico: el motor reproduce exactamente los valores que la primera versión del prototipo obtuvo para esas mismas instancias (Biobío 4.210 hab / 80,44\,\%; Metropolitana 25.119 hab / 88,64\,\% con $k=5$), lo que confirma que el método de enumeración no altera el óptimo. En la comparación controlada de esa configuración (retícula y criterio sobre el mismo DEM ALOS, sin filtro de agua), los candidatos por criterio superaron a la retícula en $+4{,}91$ y $+4{,}01$ puntos porcentuales en Biobío y Metropolitana; en la configuración vigente esa comparación directa ya no es controlada, porque Biobío y Yumbel corren sobre Copernicus GLO-30 y Metropolitana incorpora el filtro de agua.
+El empate del goloso es consistente con instancias pequeñas y densas; la brecha, si existe, aparecerá en instancias mayores y quedará registrada por corrida (por construcción la razón está en $[0,1]$). Como control de consistencia del motor, sobre la generación de candidatos por retícula regular reproduce exactamente el óptimo obtenido por fuerza bruta en las mismas instancias (Biobío 4.210 hab / 80,44\,\%; Metropolitana 25.119 hab / 88,64\,\% con $k=5$), lo que confirma que la enumeración no altera el óptimo.
 
 El prototipo incluye además salida geográfica: mapa PNG con tintas hipsométricas y hillshade, y visor web con relieve 3D donde la cobertura se dibuja como el rango nominal $\rho(a)$ de cada antena drapeado al terreno, sin sugerir un alcance vertical que no existe.
 
@@ -269,12 +268,17 @@ El prototipo incluye además salida geográfica: mapa PNG con tintas hipsométri
 Completado: modelo formal justificado con literatura; motor exacto con conectividad, gateways, clases de potencia y umbral; baseline goloso; candidatos por criterio; medición previa del régimen; tres pilotos con datos reales; tests contra un oráculo independiente; informe final del proyecto con la justificación del cambio de algoritmo. Resta la documentación final de las corridas y la presentación del trabajo. Los riesgos conocidos (resolución del DEM, vigencia del PRC, diferencia entre visibilidad geométrica y radio real) están declarados como límites del modelo y se mitigan registrando fuente, CRS y parámetros en cada corrida.
 
 \section{Conclusión}
-El problema quedó posicionado en la literatura (PartialConRBDS), el método se justifica con su análisis de complejidad y con medición propia sobre los pilotos, y el prototipo funciona sobre datos reales de tres territorios. La garantía de optimalidad se mantiene: el resultado sigue siendo el óptimo de la instancia; lo que cambió es cómo se obtiene: explotando la estructura del grafo ($\Delta$ acotado, enumeración canónica ESU) en lugar de fuerza bruta.
+El problema quedó posicionado en la literatura (PartialConRBDS), el método se justifica con su análisis de complejidad y con medición propia sobre los pilotos, y el prototipo funciona sobre datos reales de tres territorios. La garantía de optimalidad se mantiene: el resultado sigue siendo el óptimo de la instancia; lo que cambió es cómo se obtiene: recorriendo sólo los subconjuntos conexos (enumeración canónica ESU) en lugar de todas las combinaciones.
 
 \appendix
 \section{Cambios respecto de la entrega anterior}
 \label{anexo:cambios}
 Este anexo resume los cambios introducidos en este avance respecto de la propuesta de septiembre \cite{propuesta} y su motivación. Tres cambios estructurales: (i) la fuerza bruta se reemplazó por enumeración canónica de subconjuntos conexos (ESU) con objetivo incremental como unión, cota mayorante y baseline goloso, porque la enumeración completa no escala ni a una ventana comunal (\S\ref{sec:algoritmo}); (ii) el modelo exige conectividad entre antenas y gateways con salida a Internet, que faltaban en la formulación original (\S\ref{sec:formulacion}); (iii) los candidatos se generan por criterio geométrico sobre datos reales en lugar de una retícula (\S\ref{sec:datos}). La Tabla~\ref{tab:retro} detalla cada decisión y dónde se resuelve.
+
+Los valores de los pilotos de corridas anteriores (Biobío 4.467 hab, Metropolitana 26.254, Yumbel 12.063) corresponden a otra instancia, por dos cambios posteriores del modelo documentados por corrida. El filtro de antenas sobre cuerpos de agua OSM excluyó cinco candidatas de Metropolitana dentro de la Laguna de Aculeo (26.254 $\to$ 26.136 hab) y no afectó a Biobío ni a Yumbel. La instancia DEM de Biobío y Yumbel cambió de ALOS PALSAR a Copernicus GLO-30 (fuente abierta, corte reproducible), y con ella el óptimo: 4.467 $\to$ 3.752 y 12.063 $\to$ 9.399 hab. El motor es idéntico en ambas configuraciones.
+
+La comparación controlada entre retícula y criterio (mismo DEM y sin filtro de agua: ALOS PALSAR en Biobío, Copernicus GLO-30 en Metropolitana) dio $+4{,}91$ y $+4{,}01$ puntos porcentuales a favor del criterio; en la configuración vigente ya no es una comparación controlada.
+
 
 \begin{table}[H]
 \centering\small
@@ -304,12 +308,11 @@ Datos demasiado genéricos & Candidatos por criterio con fuentes verificadas; tr
 \bibitem{fcc} Federal Communications Commission. \emph{47 CFR § 15.709} y \emph{ET Docket No. 20-36, Fact Sheet} (TV White Spaces, 16 W EIRP rural). 2020.
 \bibitem{subtel1985} SUBTEL (Chile). \emph{Resolución Exenta N.\textsuperscript{o} 1985 de 2017 (refundido 2019) --- Norma Técnica de Equipos de Alcance Reducido}.
 \bibitem{ley20599} Ley 20.599 (2012) sobre regularización de antenas; LGUC art. 116 bis E y F. Biblioteca del Congreso Nacional de Chile.
-\bibitem{subderepob} Subsecretaría de Desarrollo Regional y Administrativo (SUBDERE). \emph{Población por comuna} (SHP, variable HABITANTES). Proactiva SUBDERE. \url{https://proactiva.subdere.gov.cl/handle/123456789/523}.
+\bibitem{subderepob} Subsecretaría de Desarrollo Regional y Administrativo (SUBDERE). \emph{Estudio actualización de base censal. Identificación de localidades en condición de aislamiento} (SHP LCA\_2021, población Censo 2017 por entidad, variable HABITANTES). 2021. \url{https://proactiva.subdere.gov.cl/handle/123456789/523}.
 \bibitem{copernicus} Copernicus Data Space Ecosystem. \emph{Copernicus DEM: Global and European Digital Elevation Model}; JAXA, \emph{ALOS Global Digital Surface Model (AW3D30)}.
 \bibitem{minvuprc} Ministerio de Vivienda y Urbanismo (MINVU). \emph{Descarga de Instrumentos de Planificación Territorial (IPT)}. \url{https://ide.minvu.cl/pages/descargas}.
-\bibitem{ley19175} Ley 19.175 (1993), Orgánica Constitucional sobre Gobierno y Administración Regional. Biblioteca del Congreso Nacional de Chile.
-\bibitem{ley18695} Ley 18.695 (1988), Orgánica Constitucional de Municipalidades (Secretaría Comunal de Planificación). Biblioteca del Congreso Nacional de Chile.
+\bibitem{ley19175} Ley 19.175 (1992), Orgánica Constitucional sobre Gobierno y Administración Regional, texto refundido DFL 1/2005, art. 68 letra a). Biblioteca del Congreso Nacional de Chile.
+\bibitem{ley18695} Ley 18.695 (1988), Orgánica Constitucional de Municipalidades, art. 21 (Secretaría Comunal de Planificación). Biblioteca del Congreso Nacional de Chile.
 \bibitem{subtelfdt} SUBTEL (Chile). \emph{Fondo de Desarrollo de las Telecomunicaciones (FDT)}. \url{https://www.subtel.gob.cl}.
-\bibitem{paisdigital2026} Fundación País Digital. \emph{Hogares Conectados 2026}. Santiago de Chile, 2026.
 \end{thebibliography}
 \end{document}
