@@ -69,20 +69,20 @@ Sin esa herramienta, la selección de sitios se hace por cobertura individual: l
 \label{sec:problema}
 
 \subsection{Situación actual, con datos}
-La situación de partida se midió sobre tres ventanas de estudio reales de 50 $\times$ 50 km, que sirven al proyecto como pilotos (Tabla~\ref{tab:ventanas}): Biobío (ventana regional, 5.234 habitantes en localidades censadas), Metropolitana (28.337 hab.) y Yumbel (comuna completa, 30.923 hab.). En las tres hay inventario de demanda (puntos censales con población asignada) y relieve a 25 m (DEM ALOS). Al flujo actual del usuario le falta la etapa intermedia: transformar esas capas en una \emph{selección conjunta} de sitios.
+La situación de partida se midió sobre tres ventanas de estudio reales, que sirven al proyecto como pilotos (Tabla~\ref{tab:ventanas}): Biobío (ventana regional de $\approx$18 $\times$ 22 km, 5.234 habitantes en localidades censadas), Metropolitana ($\approx$18 $\times$ 22 km, 28.337 hab.) y Yumbel (50 $\times$ 50 km centrado en la comuna, 30.923 hab.). En las tres hay inventario de demanda (puntos censales con población asignada) y relieve a 30 m (DEM Copernicus GLO-30). Al flujo actual del usuario le falta la etapa intermedia: transformar esas capas en una \emph{selección conjunta} de sitios.
 
 \begin{table}[H]
 \centering\small
-\begin{tabular}{lrrr}
+\begin{tabular}{@{}lccc@{}}
 \toprule
  & \textbf{Biobío} & \textbf{Metropolitana} & \textbf{Yumbel} \\
 \midrule
 Población de la ventana (hab) & 5.234 & 28.337 & 30.923 \\
-Localidades (demanda) & puntos censales & puntos censales & puntos censales \\
-DEM & Copernicus GLO-30, 30 m & Copernicus GLO-30, 30 m & Copernicus GLO-30, 30 m \\
+Localidades (demanda) & 82 & 310 & 435 \\
+DEM (las tres ventanas) & \multicolumn{3}{c}{Copernicus GLO-30, 30 m} \\
 \bottomrule
 \end{tabular}
-\caption{Ventanas de estudio (pilotos): inventario de demanda y relieve disponible en el flujo actual del usuario.}
+\caption{Ventanas de estudio (pilotos): inventario de demanda (puntos censales con población asignada) y relieve disponible en el flujo actual del usuario.}
 \label{tab:ventanas}
 \end{table}
 
@@ -202,7 +202,7 @@ El pipeline de datos:
 \begin{tikzpicture}[node distance=0.42cm, box/.style={draw=accent,rounded corners,align=center,text width=2.6cm,minimum height=1.05cm,fill=accent!8}, every node/.style={font=\small}, arr/.style={-latex,thick,draw=accent}]
 \node[box] (a) {Territorio, localidades y población};
 \node[box,right=of a] (b) {Candidatos por criterio + filtro PRC};
-\node[box,right=of b] (c) {Grafo doble $G_{cov}$, $G_{conn}$ (LOS par a par)};
+\node[box,right=of b] (c) {Grafo $G_{cov}$, $G_{conn}$ (LOS par a par)};
 \node[box,right=of c] (d) {ESU exacto + goloso baseline};
 \node[box,below=0.55cm of d] (e) {Sitios, población única, evidencia};
 \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
@@ -221,6 +221,7 @@ El prototipo está implementado y validado (Python: geopandas, rasterio, shapely
 
 \begin{table}[H]
 \centering\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrr}
 \toprule
 \textbf{Criterio, $k=5$} & \textbf{Biobío} & \textbf{Metropolitana} & \textbf{Yumbel} \\

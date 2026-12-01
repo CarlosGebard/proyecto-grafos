@@ -154,6 +154,7 @@ Antes de prometer rendimientos, se midió el régimen real de los pilotos: grado
 
 \begin{table}[H]
 \centering\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrr}
 \toprule
 \textbf{Retícula (registro), $k=5$} & \textbf{Biobío} & \textbf{Metropolitana} & \textbf{Yumbel (clases 30/12/6)} \\
@@ -175,6 +176,7 @@ Razón goloso/exacto & 1,000 & 1,000 & 1,000 \\
 
 \begin{table}[H]
 \centering\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrr}
 \toprule
 \textbf{Criterio, $k=5$} & \textbf{Biobío} & \textbf{Metropolitana} & \textbf{Yumbel (criterio)} \\
@@ -205,7 +207,7 @@ El régimen $\Delta$ acotado se confirma con datos. La generación por criterio 
 \begin{tikzpicture}[node distance=0.42cm, box/.style={draw=accent,rounded corners,align=center,text width=2.6cm,minimum height=1.05cm,fill=accent!8}, every node/.style={font=\small}, arr/.style={-latex,thick,draw=accent}]
 \node[box] (a) {Territorio, localidades y población};
 \node[box,right=of a] (b) {Candidatos por criterio + filtro PRC};
-\node[box,right=of b] (c) {Grafo doble $G_{cov}$, $G_{conn}$ (LOS par a par)};
+\node[box,right=of b] (c) {Grafo $G_{cov}$, $G_{conn}$ (LOS par a par)};
 \node[box,right=of c] (d) {ESU exacto + goloso baseline};
 \node[box,below=0.55cm of d] (e) {Sitios, población única, evidencia};
 \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
@@ -218,16 +220,17 @@ La Tabla~\ref{tab:pilotos} resume los tres pilotos con candidatos por criterio y
 
 \begin{table}[H]
 \centering\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrrrr}
 \toprule
 \textbf{Piloto} & \textbf{Pob. ventana} & \textbf{Exacto (hab)} & \textbf{Cobertura} & \textbf{Eval. libre} & \textbf{Eval. conexo} \\
 \midrule
 Biobío & 5.234 & 3.752 & 71,69\,\% & 760.098 & 470.845 \\
 Metropolitana & 28.337 & 26.136 & 92,23\,\% & 384.167 & 278.087 \\
-Yumbel (clases 30/12/6) & 30.923 & 9.399 & 30,39\,\% & 68.405 & 26.610 \\
+Yumbel (criterio) & 30.923 & 9.399 & 30,39\,\% & 68.405 & 26.610 \\
 \bottomrule
 \end{tabular}
-\caption{Pilotos con candidatos por criterio, $k=5$. ``Eval. libre'' son las combinaciones totales de la fuerza bruta; ``Eval. conexo'' las que el motor ESU visita realmente.}
+\caption{Pilotos con candidatos por criterio, $k=5$ (Yumbel con clases de potencia 30/12/6 km). ``Eval. libre'' son las combinaciones totales de la fuerza bruta; ``Eval. conexo'' las que el motor ESU visita realmente.}
 \label{tab:pilotos}
 \end{table}
 
