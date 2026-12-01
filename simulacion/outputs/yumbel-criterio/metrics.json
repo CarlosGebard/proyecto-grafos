@@ -15,7 +15,7 @@
         "reachable": 27,
         "unreachable": 290
       },
-      "runtime_seconds": 0.5648572399986733,
+      "runtime_seconds": 0.5268698540021433,
       "evaluations": 68405,
       "selected": [
         "x_709954_5881267",
@@ -160,7 +160,7 @@
         "reachable": 27,
         "unreachable": 290
       },
-      "runtime_seconds": 0.16960839300008956,
+      "runtime_seconds": 0.1599994419993891,
       "evaluations": 26610,
       "selected": [
         "x_709954_5881267",
@@ -305,7 +305,7 @@
         "reachable": 27,
         "unreachable": 290
       },
-      "runtime_seconds": 0.0033869119997689268,
+      "runtime_seconds": 0.0034686190010688733,
       "evaluations": 1570,
       "selected": [
         "x_709954_5881267",
@@ -463,7 +463,7 @@
         "reachable": 66,
         "unreachable": 290
       },
-      "runtime_seconds": 0.00035726999885810073,
+      "runtime_seconds": 0.0003439760002947878,
       "evaluations": 25,
       "selected": [
         "x_711039_5886279"

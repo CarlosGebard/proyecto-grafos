@@ -285,6 +285,8 @@ def run(config: PipelineConfig) -> dict:
     candidates, radii_audit = asignar_radios(
         candidates, config.antenna_classes, config.max_distance_m
     )
+    # El mapa exporta radius_m: debe ver los radios por clase, no los previos.
+    all_candidates = [*candidates, *excluded_candidates]
     if radii_audit:
         LOG.info(
             "3b. Clases de potencia: %s; %s candidatos con radio por defecto",

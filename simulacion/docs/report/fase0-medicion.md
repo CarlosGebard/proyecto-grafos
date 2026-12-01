@@ -87,8 +87,8 @@ retícula regular.
    7,83 %. Con `candidate_separation_m` (greedy por puntaje con descarte de
    vecinos más cercanos que la separación) la selección queda espaciada y los
    tres pilotos superan a la retícula: Biobío 85,35 % (+4,91), Metropolitana
-   92,65 % (+4,01), Yumbel 39,01 % (+10,07, con separación de 4 km ≈
-   √(área/n), el mismo esfuerzo de muestreo de la retícula de 10 km original).
+   92,65 % (+4,01), Yumbel 39,01 % (+10,07, con separación de 4 km, cuatro
+   veces más fina que la retícula de 10 km original).
 2. **Δ sube respecto de la grilla** (Δ̄ 10–25 vs 6,5–8,2): la generación
    concentra candidatos cerca de la demanda y el corte de 30 km los enlaza.
    Sigue acotado (Δ máx 35–38) y ESU reduce el espacio 45–61 %; las

@@ -18,7 +18,7 @@ Convención: en lo que sigue `<p>` = uno de los tres directorios de piloto.
 | Embudo: crudos 6.887 / 95.878 / 754.550 → finales 40 / 35 / 25 | `outputs/<p>/manifest.json` | `candidates.raw_points`, `candidates.kept` |
 | Excluidos por proximidad 88 / 249 / 590.917 | `outputs/<p>/manifest.json` | `candidates.excluded_proximity` |
 | 5 candidatas excluidas por agua (Laguna de Aculeo) | `outputs/metropolitana/manifest.json` | `water_constraints` (`generated:40, kept:35, excluded:5`) y `excluded_candidates.geojson` |
-| Radios por clase (Yumbel 30/12/6 km, proporción 8/12/3) | `outputs/yumbel-criterio/manifest.json` | `candidates.radii_m` = [6000, 12000, 30000]; clases en `antenna_classes` |
+| Radios por clase (Yumbel 30/12/6 km, proporción 8/12/3) | `outputs/yumbel-criterio/manifest.json` y `candidates.geojson` | `antenna_classes` (8/12/3 + 2 por defecto) y `radius_m` por candidato (3 de 6 km, 12 de 12 km, 10 de 30 km). Ojo: `asignar_radios` los asigna por orden de id, sin criterio de emplazamiento — asignación ilustrativa. Re-corrida 01-12-2026 con el arreglo de exportación: resultados idénticos (9.399 / 30,39 %) |
 | Presupuesto max_evaluations = 100.000 (Yumbel) | `simulacion/configs/yumbel-50km-prc.toml` | `max_evaluations` |
 
 **Corrección registrada (01-12-2026):** ambos informes traían el embudo de la

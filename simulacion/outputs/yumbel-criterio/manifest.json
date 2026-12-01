@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-12-01T20:21:18.612188+00:00",
+  "created_utc": "2026-12-01T23:23:30.966808+00:00",
   "config": {
     "region": "biobio",
     "bbox": null,
@@ -27,7 +27,7 @@
     "id_field": "ID",
     "layer": null,
     "data_dir": "data",
-    "output": "outputs/run-labels-yumbel",
+    "output": "outputs/yumbel-radios",
     "download_population": false,
     "download_osm_roads": false,
     "osm_roads": null,
@@ -68,14 +68,14 @@
   ],
   "metric_crs": "EPSG:32718",
   "timings_seconds": {
-    "population": 2.171723056000701,
-    "dem": 0.3971883649992378,
-    "water_constraints": 0.7050756739990902,
-    "candidates": 2.7920227409995277,
-    "coverage_graph": 0.8300693469991529,
-    "connectivity_graph": 0.02906995700141124,
-    "visualization": 6.919001771999319,
-    "terrain_export": 0.18010658999992302
+    "population": 1.9207951349999348,
+    "dem": 0.37020358700101497,
+    "water_constraints": 0.6848451879995991,
+    "candidates": 2.574450648000493,
+    "coverage_graph": 0.7467416699983005,
+    "connectivity_graph": 0.029134688000340248,
+    "visualization": 6.50661114399918,
+    "terrain_export": 0.15230377199986833
   },
   "population": {
     "source": "https://proactiva.subdere.gov.cl/handle/123456789/523",
@@ -265,5 +265,5 @@
     "matplotlib": "3.11.1"
   },
   "python": "3.12.16",
-  "pipeline_runtime_seconds": 64.45819196899902
+  "pipeline_runtime_seconds": 56.17605144399931
 }
