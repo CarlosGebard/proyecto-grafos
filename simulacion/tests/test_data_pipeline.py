@@ -1,5 +1,6 @@
 import json
 from dataclasses import replace
+from math import comb
 
 import geopandas as gpd
 import numpy as np
@@ -125,12 +126,30 @@ def test_pipeline_exports_and_exact_skip(study_inputs, tmp_path):
         candidate_separation_m=100.0,
     )
     report = run(config)
-    assert report["results"][0]["population_covered"] == 30
-    assert report["results"][0]["algorithm"] == "exact"
-    assert report["results"][1]["algorithm"] == "exact_connected"
-    assert report["results"][2]["algorithm"] == "greedy_connected"
-    assert report["results"][2]["population_covered"] <= 30
+    # Sin la variante libre (por defecto), la fuerza bruta no corre.
+    assert [r["algorithm"] for r in report["results"]] == [
+        "exact_connected",
+        "greedy_connected",
+    ]
+    n = report["results"][0]["num_candidates"]
+    assert report["exact"] == {"status": "skipped", "combinations_le_k": n + comb(n, 2)}
+    connected = report["results"][0]
+    assert connected["population_covered"] == 30
+    assert report["results"][1]["population_covered"] <= 30
     assert all(result["evaluations"] >= 0 for result in report["results"])
+    libre = run(replace(config, output=str(tmp_path / "libre"), free_variant=True))
+    assert [r["algorithm"] for r in libre["results"]] == [
+        "exact",
+        "exact_connected",
+        "greedy_connected",
+    ]
+    assert libre["exact"] == {
+        "status": "completed",
+        "combinations_le_k": libre["results"][0]["evaluations"],
+    }
+    assert libre["results"][0]["population_covered"] == 30
+    with pytest.raises(ValueError, match="free_variant"):
+        run(replace(config, output=str(tmp_path / "invalido"), free_variant=1))
     output = tmp_path / "run"
     assert {
         "dem.tif",

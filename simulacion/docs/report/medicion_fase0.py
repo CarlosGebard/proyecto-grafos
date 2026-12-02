@@ -40,7 +40,8 @@ def medir(salida: Path) -> dict:
         ).items()
     }
     metrics = json.loads((salida / "metrics.json").read_text())
-    k = metrics["results"][0]["k"]
+    por_algoritmo = {r["algorithm"]: r for r in metrics["results"]}
+    k = por_algoritmo["exact_connected"]["k"]
     graph = CoverageGraph(
         {a: set(b) for a, b in graph_data["coverage"].items()},
         graph_data["population"],
@@ -74,8 +75,8 @@ def medir(salida: Path) -> dict:
         for v in connectivity[u]
         if cov[u] & cov[v] and u < v
     ]
-    exacto = metrics["results"][1]["population_covered"]
-    goloso = metrics["results"][2]["population_covered"]
+    exacto = por_algoritmo["exact_connected"]["population_covered"]
+    goloso = por_algoritmo["greedy_connected"]["population_covered"]
     return {
         "instancia": salida.name,
         "n": n,

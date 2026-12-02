@@ -10,6 +10,7 @@ import tomllib
 from dataclasses import asdict, replace
 from datetime import datetime, timezone
 from importlib.metadata import version
+from math import comb
 from pathlib import Path
 from time import perf_counter
 
@@ -319,12 +320,27 @@ def run(config: PipelineConfig) -> dict:
     timings["connectivity_graph"] = perf_counter() - step
     LOG.info("5. Enlaces entre antenas: %s", connectivity_audit["num_edges"])
     gateways = set(config.gateways) if config.gateways else None
-    exact_solution = resolver(graph, None, config.k, budget=config.max_evaluations)
     connected_solution = resolver(
         graph, connectivity, config.k, gateways=gateways, budget=config.max_evaluations
     )
     greedy_solution = greedy_conectado(graph, connectivity, config.k, gateways=gateways)
-    LOG.info("6. Exacto: %.0f habitantes cubiertos", exact_solution.population_covered)
+    n = len(graph.coverage)
+    combinations_free = sum(comb(n, r) for r in range(1, min(config.k, n) + 1))
+    results = []
+    if config.free_variant:
+        # Fuerza bruta: enumera las combinations_free combinaciones y domina
+        # max_evaluations; por eso es opcional.
+        exact_solution = resolver(graph, None, config.k, budget=config.max_evaluations)
+        results.append(metrics(graph, exact_solution, config.k))
+        LOG.info(
+            "6. Exacto libre: %.0f habitantes cubiertos",
+            exact_solution.population_covered,
+        )
+    else:
+        LOG.info(
+            "6. Variante libre omitida (Σ C(n,r≤k) = %s); --free-variant para correrla",
+            combinations_free,
+        )
     LOG.info(
         "7. Exacto conectado: %.0f habitantes cubiertos",
         connected_solution.population_covered,
@@ -338,11 +354,14 @@ def run(config: PipelineConfig) -> dict:
     )
     report = {
         "results": [
-            metrics(graph, exact_solution, config.k),
+            *results,
             metrics(graph, connected_solution, config.k),
             metrics(graph, greedy_solution, config.k),
         ],
-        "exact": {"status": "completed"},
+        "exact": {
+            "status": "completed" if config.free_variant else "skipped",
+            "combinations_le_k": combinations_free,
+        },
         "exact_connected": {"status": "completed"},
         "greedy_connected": {"status": "completed"},
     }
@@ -536,6 +555,13 @@ def parse_config(argv=None) -> PipelineConfig:
         action="store_false",
         default=None,
         help="Desactivar la restricción de antenas sobre agua (OSM natural=water)",
+    )
+    parser.add_argument(
+        "--free-variant",
+        dest="free_variant",
+        action="store_true",
+        default=None,
+        help="Correr también la cobertura libre (fuerza bruta)",
     )
     parser.add_argument("--download-population", action="store_true", default=None)
     parser.add_argument("--download-osm-roads", action="store_true", default=None)

@@ -58,6 +58,9 @@ class PipelineConfig:
     exclude_water: bool = True
     water_file: str | None = None
     max_evaluations: int = 100_000
+    free_variant: bool = (
+        False  # correr también la cobertura libre (fuerza bruta Σ C(n,r))
+    )
     gateways: tuple[str, ...] | None = None
     min_population: float | None = None
     antenna_classes: tuple[AntennaClass, ...] = ()
@@ -66,6 +69,8 @@ class PipelineConfig:
     max_dem_pixels: int = 10_000_000
 
     def validate(self) -> None:
+        if type(self.free_variant) is not bool:
+            raise ValueError("free_variant debe ser booleano")
         for name in (
             "k",
             "max_evaluations",
