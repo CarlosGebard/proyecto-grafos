@@ -51,6 +51,9 @@ puede habilitarse Pages.
   dev` no cambia.
 - `next/image` se publica sin optimización (`images.unoptimized`) y las
   rutas de `public/` pasan por `publicAsset()` para respetar el `basePath`.
+- `scripts/build-site.sh` también corre desde el paquete de entrega, que no
+  trae `.git`: publica los pilotos que declara `zones.js` y, sin commit, el
+  pie enlaza al repositorio en vez de a un commit.
 - Si el repositorio del grupo habilita Pages (Settings → Pages → Source:
   GitHub Actions), el mismo flujo se lanza desde su pestaña Actions.
 - `SHP.rar` (objeto de Git LFS) y los documentos fuente de terceros de

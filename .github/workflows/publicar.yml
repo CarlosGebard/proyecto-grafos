@@ -17,6 +17,9 @@
 #         source_repository: CarlosGebard/proyecto-grafos
 #         source_ref: main
 #
+# El invocador no debe declarar `concurrency`: este flujo ya ocupa el grupo
+# `pages` y repetirlo en ambos interbloquea la ejecución.
+#
 # Con Pages habilitado en este repositorio también se puede lanzar a mano
 # desde la pestaña Actions (workflow_dispatch).
 name: Publicar sitio
