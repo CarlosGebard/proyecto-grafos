@@ -23,13 +23,11 @@ python -m http.server 8000
 
 Abrir <http://localhost:8000/web-conectividad/>.
 
-Para compartir una sesión temporal, en otra terminal y con el servidor local activo:
-
-```bash
-cloudflared tunnel --url http://127.0.0.1:8000
-```
-
-La URL `trycloudflare.com` que entregue Cloudflare sólo dura mientras el túnel siga activo; no se versiona como enlace permanente.
+Publicado en <https://not-narleeek.github.io/proyecto-grafos/web-conectividad/>,
+junto a las corridas versionadas en `../outputs/` ([ADR 0019](../docs/adr/0019-publicacion-github-pages.md);
+`scripts/build-site.sh` en la raíz del repositorio ensambla el mismo sitio).
+Servido así, el pie muestra el commit desde el que se compiló (`version.json` de la raíz);
+desde el repositorio, esa línea no aparece.
 
 ## Las tres vistas (ADR 0016; rediseño «Red Austral», noviembre de 2026)
 

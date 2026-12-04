@@ -1,10 +1,10 @@
 # Estado del proyecto
 
-Última verificación: 1 de diciembre de 2026.
+Última verificación: 4 de diciembre de 2026.
 
 ## Fase actual
 
-Motor exacto conectado en `main` (cutover de la fuerza bruta), revisado y verificado el 01-12-2026 por fuerza bruta independiente. Pilotos revalidados. Informe final (fase 3) corregido y compilado.
+Motor exacto conectado en `main` (cutover de la fuerza bruta), revisado y verificado el 01-12-2026 por fuerza bruta independiente. Pilotos revalidados. Informe final (fase 3) corregido y compilado. Publicación web y paquete de entrega listos (04-12-2026).
 
 ## Resuelto
 
@@ -25,6 +25,7 @@ Motor exacto conectado en `main` (cutover de la fuerza bruta), revisado y verifi
 - Carta de restricciones aplicadas en el visor ([ADR 0015](simulacion/docs/adr/0015-carta-restricciones-aplicadas.md)): carta lateral deslizante con una fila por restricción realmente aplicada — territoriales y de modelo — con parámetros vivos, conteos del audit y la equivalencia matemática de cada filtro (cadena C₀→Cₙ). Hover/focus (y clic para fijar) ilumina la restricción en el mapa: anillos d_sep, cruces de puntos descartados por pendiente/NoData/agua (`candidate_rejections.geojson`, artefacto de exportación del pipeline — Metropolitana 7 (5 agua + 2 pendiente), Yumbel 1.980; Biobío sin rechazos), cruces de candidatos excluidos, zonas PRC desglosadas, borde del área, rangos ρ(a), enlaces y solución. El PRC sólo se lista como aplicado si la corrida lo declaró.
 - Presentación web en tres vistas ([ADR 0016](simulacion/docs/adr/0016-presentacion-landing-mapa-chile.md)): página de inicio (problema + solución con cifras nacionales verificadas y botón de entrada), mapa de Chile con las 827 localidades de los pilotos como puntos brillantes (contorno vendido de Natural Earth 1:50m + `assets/localities.json` generado desde los `demand_points.geojson`; sin librerías de mapas ni teselas) y **cartas de impacto social** por zona con investigación citada (Censo 2017, PLADECO/PMC municipales, Archivo Histórico de Concepción, CMN, SUBTEL, Fundación País Digital «Hogares Conectados 2026», prensa regional). El botón «Ver la simulación de la zona» cierra la carta, anima el `viewBox` del SVG hacia el territorio (~1,5 s) y abre el visor 3D con controles arriba a la izquierda (nombre, zoom, iniciar, reiniciar, restricciones) y leyenda abajo a la izquierda. Se retiraron las pestañas y el ejemplo didáctico SVG. Los totales de la portada y los chips de cada carta se leen en runtime de los `metrics.json` versionados: lo que se muestra coincide siempre con lo que carga el visor (Biobío 71,69 % y Yumbel 30,39 % son las corridas de noviembre con DEM Copernicus; Metropolitana 92,23 % con la restricción de agua de ADR 0018).
 - Informe final (fase 3): [fuente](informe/informe-final.tex) y [PDF](informe/entregables/informe-final.pdf) — mapeo a PartialConRBDS, techo teórico documentado (Teoremas 1, 2 y 4 del paper ITCS), datos concretos de fase 0 y tabla greedy-vs-exacto (razón 1,000 en los tres pilotos, con 17–88× menos evaluaciones). Corregido el 01-12-2026: el gateway es requisito opcional y ningún piloto lo declara; «inaproximable» reemplazado por «sin aproximación (1, 1−1/e+ε) salvo P = NP»; retirado el «mayorante teórico»; `t` del Teorema 4 cuenta localidades (82/310/435), no población.
+- Publicación web y entrega (04-12-2026, [ADR 0019](simulacion/docs/adr/0019-publicacion-github-pages.md)): el sitio estático se publica en <https://not-narleeek.github.io/proyecto-grafos/> (Red Austral, la app Next.js exportada como estática) y <https://not-narleeek.github.io/proyecto-grafos/web-conectividad/> (visor 3D con las corridas versionadas). `scripts/build-site.sh` lo ensambla, `.github/workflows/publicar.yml` (flujo reutilizable, invocado desde `not-narleeek/proyecto-grafos`) lo publica desde `main`, y el pie de ambas aplicaciones muestra el commit compilado. `scripts/package-delivery.py` arma la carpeta comprimida de entrega (PDF + código + README + `REVISION.txt`) y exige que el sitio esté compilado desde el commit empaquetado. La app Next.js pasó de `output: "standalone"` a export estática (sin `npm start`).
 
 ## Pilotos disponibles
 
@@ -54,3 +55,4 @@ Las corridas de regresión del cutover están en `simulacion/outputs/biobio-regr
 1. Ejecutar el piloto Biobío siguiendo el [README principal](README.md).
 2. Consultar parámetros, datos y salidas en el [runbook](simulacion/docs/runbooks/pipeline.md).
 3. Usar un directorio nuevo dentro de `simulacion/outputs/` para cada simulación.
+4. Tras un cambio en `main`, volver a publicar el sitio (Actions de `not-narleeek/proyecto-grafos` → *Run workflow*) antes de armar la entrega con `python3 scripts/package-delivery.py`.

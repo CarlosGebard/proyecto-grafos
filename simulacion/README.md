@@ -44,6 +44,6 @@ uv run ruff format --check .
 - [Operación, fuentes, configuración y resultados](docs/runbooks/pipeline.md).
 - [Decisión de arquitectura V1](docs/adr/0001-pipeline-geoespacial.md).
 - [Decisión sobre filtro territorial PRC](docs/adr/0005-prc-screening-territorial.md).
-- [Visor didáctico de conectividad](web-conectividad/README.md): explica candidatos, aristas y red conectada mediante animación SVG.
+- [Presentación web en tres vistas](web-conectividad/README.md): inicio, mapa de Chile y simulación 3D; publicada en <https://not-narleeek.github.io/proyecto-grafos/web-conectividad/>.
 
 El resultado estima cobertura geométrica en un punto interior de cada localidad; no certifica cobertura radioeléctrica ni factibilidad de instalar infraestructura.
