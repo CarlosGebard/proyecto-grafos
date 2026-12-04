@@ -83,7 +83,7 @@ jobs:
       - name: Ensamblar el sitio
         env:
           SITE_REPOSITORY: https://github.com/${{ inputs.source_repository }}
-          SITE_RUN_URL: ${{ github.serverUrl }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SITE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           BASE_PATH: ${{ steps.paginas.outputs.base_path }}
         run: scripts/build-site.sh site "$BASE_PATH"
 
