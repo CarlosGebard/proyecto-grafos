@@ -28,9 +28,12 @@ def extract_known(archive: Path, directory: Path, members: list[str]) -> None:
     """Extrae sólo miembros conocidos, sin conservar rutas del archivo RAR."""
     if not archive.is_file():
         raise FileNotFoundError(f"Archivo no encontrado: {archive}")
-    executable = shutil.which("7z")
+    # 7-Zip se instala como `7z` (p7zip-full, Arch) o `7zz` (7zip moderno).
+    executable = shutil.which("7z") or shutil.which("7zz")
     if executable is None:
-        raise RuntimeError("Instalar 7z o proporcionar --population y --dem extraídos")
+        raise RuntimeError(
+            "Instalar 7-Zip (7z o 7zz) o proporcionar --population y --dem extraídos"
+        )
     directory.mkdir(parents=True, exist_ok=True)
     try:
         subprocess.run(

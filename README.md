@@ -56,7 +56,7 @@ En el visor 3D, «Iniciar simulación» recorre las mismas fases sobre el reliev
 2. Ese commit es el que indica `REVISION.txt`. Su árbol público se abre en
    `https://github.com/CarlosGebard/proyecto-grafos/commit/<commit>`.
 3. `codigo/` es ese árbol, salvo los archivos enumerados en `REVISION.txt`.
-   `scripts/package-delivery.py` lo comprueba blob por blob antes de escribir el paquete.
+   `scripts/package-delivery.py` lo comprueba blob por blob al armar el paquete.
 4. La publicación es un flujo público de GitHub Actions —`.github/workflows/publicar.yml`
    de este repositorio— que descarga ese commit y ejecuta `scripts/build-site.sh`, el mismo
    script que arma el sitio en local. Cada ejecución queda registrada en
@@ -96,8 +96,9 @@ Abrir <http://localhost:8000/web-conectividad/>.
 
 ### Ejecutar una simulación
 
-Requiere Python 3.12 o posterior, [`uv`](https://docs.astral.sh/uv/) y el archivo de
-población `simulacion/data/SHP.rar` (ver «Datos»).
+Requiere Python 3.12 o posterior, [`uv`](https://docs.astral.sh/uv/), el compresor de
+7-Zip en el PATH (`7z` o `7zz`: paquete `7zip` en Arch, `p7zip-full` en Ubuntu 24.04 y
+Debian 12) y el archivo de población `simulacion/data/SHP.rar` (ver «Datos»).
 
 ```bash
 cd simulacion
