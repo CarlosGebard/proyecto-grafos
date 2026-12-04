@@ -34,4 +34,11 @@ informe/informe-final.pdf
 # App web Next.js (web/)
 web/node_modules/
 web/.next/
+web/out/
 web/tsconfig.tsbuildinfo
+
+# Sitio estático ensamblado por scripts/build-site.sh
+/site/
+
+# Paquetes de entrega (scripts/package-delivery.py)
+/dist/

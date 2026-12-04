@@ -10,6 +10,7 @@ import {
   type PilotId,
   type SimulationBundle,
 } from "@/lib/pilots";
+import { publicAsset } from "@/lib/utils";
 
 export type MapFocus = {
   center: [number, number];
@@ -171,7 +172,7 @@ export function ChileMap({
 
       /* silueta de Chile (Natural Earth, con islas): máscara + contorno.
          Todo el mundo queda en "noche", salvo Chile (agujeros de la máscara). */
-      const chile = (await fetch("/data/chile.json").then((r) => r.json())) as {
+      const chile = (await fetch(publicAsset("/data/chile.json")).then((r) => r.json())) as {
         geometry: {
           type: "Polygon" | "MultiPolygon";
           coordinates: [number, number][][][] | [number, number][][][][];

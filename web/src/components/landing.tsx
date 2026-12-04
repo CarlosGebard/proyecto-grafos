@@ -3,6 +3,9 @@
 import Image from "next/image";
 import { ArrowRight, Compass, FlaskConical, Landmark, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { describeBuild, fetchBuildInfo, type BuildInfo } from "@/lib/build-info";
+import { publicAsset } from "@/lib/utils";
 
 type LandingProps = {
   onEnterAtlas: () => void;
@@ -66,6 +69,13 @@ const STATS = [
 ];
 
 export function Landing({ onEnterAtlas, onEnterLab }: LandingProps) {
+  const [build, setBuild] = useState<BuildInfo | null>(null);
+
+  // procedencia de la publicación: `version.json` en la raíz del sitio lo
+  // escribe scripts/build-site.sh; en desarrollo no existe y el pie no lo muestra
+  useEffect(() => {
+    void fetchBuildInfo().then(setBuild);
+  }, []);
   return (
     <>
       {/* cabecera */}
@@ -105,7 +115,7 @@ export function Landing({ onEnterAtlas, onEnterLab }: LandingProps) {
         {/* ── héroe: cobalto plano + grabación duotono + haz de rayos ── */}
         <section className="relative overflow-hidden bg-cobalt text-white">
           <Image
-            src="/hero-austral.jpg"
+            src={publicAsset("/hero-austral.jpg")}
             alt="Vista nocturna de una localidad austral de Chile con luces cálidas sobre pasarelas junto al fiordo, en tratamiento duotono azul"
             fill
             priority
@@ -288,7 +298,17 @@ export function Landing({ onEnterAtlas, onEnterLab }: LandingProps) {
           </div>
         </div>
         <div className="border-t border-white/10 py-3 text-center text-[11px] uppercase tracking-[0.2em] text-white/40" style={{ fontFamily: "var(--font-carto)" }}>
-          Red Austral — Mockup de rediseño · 2025
+          Red Austral — proyecto de Grafos y Algoritmos · 2026
+          {build && (
+            <a
+              href={build.commit_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 block normal-case tracking-normal hover:text-white/70"
+            >
+              Código fuente: {build.repository.replace(/^https?:\/\//, "")} · {describeBuild(build)}
+            </a>
+          )}
         </div>
       </footer>
     </>

@@ -18,6 +18,7 @@ import {
   type PilotId,
   type SimulationBundle,
 } from "@/lib/pilots";
+import { publicAsset } from "@/lib/utils";
 
 type View = "landing" | "atlas" | "learn";
 type Phase = "atlas" | "flying" | "sim";
@@ -37,7 +38,7 @@ export default function Home() {
     let cancelled = false;
     void Promise.all(
       PILOTS.map((p) =>
-        fetch(`/data/pilots/${p.id}.json`)
+        fetch(publicAsset(`/data/pilots/${p.id}.json`))
           .then((r) => r.json() as Promise<SimulationBundle>)
           .catch(() => null),
       ),

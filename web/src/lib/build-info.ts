@@ -1,0 +1,32 @@
+/**
+ * Procedencia de la publicación: `version.json` en la raíz del sitio lo
+ * escribe `scripts/build-site.sh` (commit, repositorio y fecha). Servida en
+ * desarrollo el archivo no existe y la línea del pie no se muestra.
+ */
+
+import { publicAsset } from "@/lib/utils";
+
+export type BuildInfo = {
+  commit: string;
+  built_at: string;
+  repository: string;
+  commit_url: string;
+};
+
+export async function fetchBuildInfo(): Promise<BuildInfo | null> {
+  const response = await fetch(publicAsset("/version.json")).catch(() => null);
+  return response?.ok ? ((await response.json()) as BuildInfo) : null;
+}
+
+/** «commit abc1234 · compilado el 4 dic 2026, 15:30» (hora de Santiago). */
+export function describeBuild(info: BuildInfo): string {
+  const date = new Intl.DateTimeFormat("es-CL", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "America/Santiago",
+  }).format(new Date(info.built_at));
+  return `commit ${info.commit.slice(0, 7)} · compilado el ${date}`;
+}
