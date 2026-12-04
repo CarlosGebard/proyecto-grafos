@@ -169,6 +169,8 @@ svg text { font-family: var(--font-carto); }
 #nacional-sources a:hover { color: var(--signal); }
 .footer-note { margin: 18px 0 0; color: rgba(255, 255, 255, .45); font-size: .68rem; line-height: 1.5; }
 .footer-bottom { border-top: 1px solid rgba(255, 255, 255, .1); padding: 14px 24px; text-align: center; font-family: var(--font-carto); font-size: .64rem; letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .4); }
+.footer-build { padding: 0 24px 14px; text-align: center; font-family: var(--font-carto); font-size: .64rem; color: rgba(255, 255, 255, .4); }
+.footer-build a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ─────────────── Vista 2: mapa de Chile (atlas nocturno) ─────────────── */
 

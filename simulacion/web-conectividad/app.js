@@ -1207,6 +1207,35 @@ function fillLanding() {
   });
 }
 
+// ── Procedencia de la publicación ─────────────────────────────────────────
+// ../version.json lo escribe scripts/build-site.sh en la raíz del sitio
+// publicado (commit, repositorio y fecha). Servido desde el repositorio no
+// existe, y el pie simplemente no muestra la línea.
+
+const buildInfo = document.querySelector("#build-info");
+
+fetch("../version.json", { cache: "no-cache" })
+  .then((response) => (response.ok ? response.json() : null))
+  .then((info) => {
+    if (!info || !buildInfo) return;
+    const link = document.createElement("a");
+    link.href = info.commit_url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = info.repository.replace(/^https?:\/\//, "");
+    const date = new Intl.DateTimeFormat("es-CL", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "America/Santiago",
+    }).format(new Date(info.built_at));
+    buildInfo.append("Código fuente: ", link, ` · commit ${info.commit.slice(0, 7)} · compilado el ${date}`);
+    buildInfo.hidden = false;
+  })
+  .catch(() => null);
+
 // ── Arranque ──────────────────────────────────────────────────────────────
 
 mountRayBursts();
