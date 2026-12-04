@@ -1,6 +1,6 @@
 # Algoritmo de cobertura máxima conectada — especificación completa
 
-Estado: implementado en `feat/algoritmo` (`src/algorithms/connected.py`). Reemplaza la enumeración por fuerza bruta que estaba en `src/algorithms/exact.py` (eliminado). Incorpora la retroalimentación del profesor (comentarios del PDF G8 y notas de WhatsApp), el modelo PartialConRBDS de [1] y los parámetros de potencia de [2].
+Estado: implementado en `main` (`simulacion/src/algorithms/connected.py`). Reemplaza la enumeración por fuerza bruta que estaba en `src/algorithms/exact.py` (eliminado). Incorpora la retroalimentación del profesor (comentarios del PDF G8 y notas de WhatsApp), el modelo PartialConRBDS de [1] y los parámetros de potencia de [2]. Verificado el 01-12-2026 por fuerza bruta independiente sobre los tres pilotos versionados y de forma exhaustiva en todos los grafos de hasta 6 vértices.
 
 ## 1. Problema
 
@@ -36,8 +36,8 @@ Empates: se elige el `S` lexicográficamente menor en tupla ordenada de identifi
 | Elemento [1] | Decisión aquí |
 | --- | --- |
 | PartialConRBDS, variante (i) | Es exactamente nuestro problema; con pesos en `B` (población). [1] demuestra sus esquemas sin pesos; aquí se exige optimalidad exacta, no aproximación |
-| W[1]-duro en `k`; sin (1, 1−1/e+ε) polinomial | Descarta esperar un algoritmo general rápido; hay que explotar estructura |
-| Régimen `Δ(G_conn)` acotado (§1.3): enumerar sólo subconjuntos conexos, `n·Δ^O(k)`, **exacto** | **Núcleo elegido.** `Δ` queda acotado por el corte de distancia + LOS sobre el conjunto candidato; el tamaño de la instancia lo fija `max_candidates` (ADR 0007) |
+| W[1]-duro en `k`; salvo `P = NP`, sin aproximación `(1, 1−1/e+ε)` en tiempo polinomial | Descarta esperar un algoritmo general rápido; hay que explotar estructura |
+| Régimen `Δ(G_conn)` acotado (§1.3): enumerar sólo subconjuntos conexos, `n·Δ^O(k)`, **exacto** | **Núcleo elegido.** En los pilotos ese régimen no se alcanza (`Δ_max` = 36/31/16 con `n` = 40/35/25): el costo lo acota `max_candidates` (ADR 0007) y `k` pequeño, y el ahorro viene de no generar subconjuntos desconexos |
 | El obstáculo de aditividad (§1.2): `w(S) ≠ |N(S)|` | El motor nunca puntúa por suma por-antena: mantiene la unión incrementalmente (§4.2). Es la respuesta en código a la observación "no sólo sumar cardinalidad" |
 | Máximo árbol de peso en `G_conn` (Lema 16), conflicto/esparsificación (Thm 1) | **No se implementa**: resuelven la versión aditiva-aproximada. Quedan documentados como techo teórico (§10) |
 
@@ -117,7 +117,8 @@ def resolver(graph, conn, k, gateways=None, budget=100_000) -> Solution:
             # Nexcl(a, S sin a): vecinos de a NO adyacentes a ningún vértice
             # previo de S (se compara contra N(S) antes de absorber N(a)).
             nuevos = sorted(u for u in nbr[a]
-                            if idx[u] > idx[v_raiz] and u not in N(S_sin_a))
+                            if idx[u] > idx[v_raiz] and u not in N(S_sin_a)
+                            and u not in S_set)
             expandir(v_raiz, resto + nuevos)
             deshacer(a, traza)
             S.pop(); S_set.remove(a)
@@ -133,7 +134,7 @@ def resolver(graph, conn, k, gateways=None, budget=100_000) -> Solution:
 
 Regla de extensiones (fiel a ESU, [3] Def. 3.1 y Teorema 3.4): al agregar `a`, entran sus vecinos con `id > raíz` que estén en el **vecindario exclusivo** `Nexcl(a, S) = N(a) ∖ N(S)` — adyacentes a `a` pero a **ningún** vértice previo de `S` (la comparación se hace contra `N(S)` *antes* de absorber `N(a)`). Un vértice que quedó adyacente a `S` y fue descartado **nunca re-entra**: eso, junto con la raíz = mínimo del conjunto, es lo que hace que cada conjunto conexo aparezca una sola vez ([3], prueba de E4). Nota de implementación: la versión anterior de este documento excluía sólo `resto`, lo que genera duplicados en triángulos (verificado por fuerza bruta en todos los grafos de 4 y 5 vértices).
 
-**Variante libre**: `nbr[a] = todos los candidatos` (clique) → ESU degenera en "todos los subconjuntos con mínimo fijo"; mismo objetivo, misma cota, mismo desempate. Sin conectividad ni gateway.
+**Variante libre**: `nbr[a] = todos los candidatos` (clique) → ESU degenera en "todos los subconjuntos con mínimo fijo"; mismo objetivo, misma cota, mismo desempate. Sin conectividad ni gateway. Es la fuerza bruta (`Σ C(n,r≤k)` evaluaciones): referencia de costo, no la solución; en el pipeline sólo corre con `free_variant = true`.
 
 ### 4.2 Baseline goloso (para el contraste rápido-vs-óptimo que promete la propuesta)
 
@@ -178,7 +179,7 @@ Invariantes por nodo del DFS:
 
 Teorema (exactitud): el devuelto es el óptimo de §1. El óptimo es un conjunto conexo (o subconjunto cualquiera en la variante libre) de tamaño ≤ k, generado una vez por I1, puntueado bajo I5, y ningún otro conjunto lo supera porque todos son visitados y la poda I3 sólo descarta ramas mayoradas por debajo del mejor.
 
-Complejidad. Conjuntos visitados ≤ `Σ_{r=1..k} n·(e·(Δ̄−1))^{r−1}` ([3]); cada nodo `O(Δ̄ + máx|C(a)|)` más `O(1)` de cota. Referencia numérica (Yumbel 5 km, n = 121, k = 5): `C(121,5) ≈ 1,99·10⁸` conjunto totales; el mayorante conexo con `Δ̄ = 10` da ≈ `4,5·10⁷` — y la poda I3 recorta en la práctica órdenes adicionales. La medición real (conteo de conexos y tasa de poda) es la fase 0 del plan; el presupuesto `budget` protege el peor caso con la semántica ya existente de `ExactLimitExceeded`.
+Complejidad. Cada nodo cuesta `O(Δ̄ + máx|C(a)|)` más `O(1)` de cota. El número de subconjuntos conexos de tamaño ≤ k es a lo más `n·Δ^{O(k)}` con `Δ = Δ(G_conn)` ([1] §1.3: FPT en `k + Δ`); una cota explícita de la literatura es `n·(eΔ)^k / ((Δ−1)k)` con `e` el número de Euler ([5], atribuida a Uehara). En grafos densos esas cotas no discriminan y el insumo fiable es el conteo medido: en los pilotos versionados (k = 5) ESU visita 470.845 / 278.087 / 26.610 subconjuntos frente a 760.098 / 384.167 / 68.405 combinaciones (Biobío / Metropolitana / Yumbel), con poda de la cota I3 en 0 %. Referencia del peor caso (Yumbel a 5 km de espaciado, n = 121, k = 5): `C(121,5) ≈ 1,99·10⁸` conjuntos totales. El presupuesto `budget` protege el peor caso con la semántica ya existente de `ExactLimitExceeded`.
 
 ## 6. Configuración (clases de potencia y radio)
 
@@ -206,7 +207,7 @@ count = 10
 - `compute_coverage` usa `ρ(a)` por candidato; `compute_connectivity` usa `min(ρ(u), ρ(v))`.
 - Sin clases, `ρ(a) = max_distance_m` para todos: retrocompatible con los pilotos.
 - La clase se adjunta a `AntennaCandidate` (nuevo campo `radius_m`, opcional, default del config).
-- Gateway: `gateways` como lista de ids en el TOML o fracción (`gateway_fraction = 0.2` → los `count` primeros? No: los candidatos marcados; resolución de diseño en fase 2, la interfaz del motor ya lo recibe como `set[str]`).
+- Gateway: `gateways` como lista de ids en el TOML; el motor lo recibe como `set[str]`. Los pilotos versionados no declaran gateways (`config.gateways = null`): sus soluciones no están ancladas a ningún gateway; la corrida con gateway quedó en `outputs/yumbel-gateways/` (no versionada).
 
 ## 7. Casos borde y semántica
 
@@ -217,7 +218,7 @@ count = 10
 | `G_conn` sin aristas | sólo singletons son factibles; el que más cubre |
 | gateway exigido, ninguno alcanzable conexo | `S = ()`, `f = 0` (nótese: con `G ≠ ∅`, `()` se considera "sin solución" sólo si se puntúa; convención: se devuelve `()` con `f = 0`) |
 | `gateways = set()` explícito | `ValueError` (distinguir "sin requisito" (`None`) de requisito imposible) |
-| pesos en 0 | participan del conteo de cobertura, no del objetivo |
+| pesos en 0 | participan del conteo de cobertura, no del objetivo. Si el máximo alcanzable es `f = 0`, el motor devuelve el conjunto factible lexicográficamente menor (p. ej. `("a",)`), no `()`; `()` sólo cuando no hay factibles o `k = 0` |
 | presupuesto excedido | `ExactLimitExceeded`, mensaje con `evals > budget` (reemplaza a `max_combinations`) |
 
 ## 8. Límites del modelo de cobertura (lo que el algoritmo NO captura)
@@ -233,19 +234,19 @@ Estos límites viven en la capa geográfica (cómo se construyen `C(a)` y `E_con
 ## 9. Plan de pruebas y aceptación
 
 1. **Oracle**: property test existente (oracle independiente por combinaciones) extendido a conectividad aleatoria + gateways aleatorios; igualdad de `f` y de `(S, covered)` incluido el desempate.
-2. **Unicidad ESU**: en grafos aleatorios, el número de conjuntos visitados == número de subconjuntos conexos ≤ k contados por fuerza bruta con BFS (sin poda) — valida I1.
+2. **Unicidad ESU**: en grafos aleatorios, el número de conjuntos visitados == número de subconjuntos conexos ≤ k contados por fuerza bruta con BFS (sin poda) — valida I1. Verificado además de forma exhaustiva en todos los grafos de 4, 5 y 6 vértices (32.768 grafos de 6 vértices, k = 5, con y sin gateway: conteo, óptimo y desempate).
 3. **Traza**: `f` incremental == recalculado desde cero en cada nodo (modo debug) — valida I2.
-4. **Regresión**: Biobío 4.210 / 80,44 % y Metropolitana 25.119 / 88,64 % se reproducen exactamente, con menos evaluaciones que el placeholder.
+4. **Regresión**: sobre los artefactos versionados (`graph.json` + `connectivity.json`), Biobío 3.752 / Metropolitana 26.136 / Yumbel 9.399 hab y 470.845 / 278.087 / 26.610 evaluaciones del conectado se reproducen exactamente; una fuerza bruta independiente (todas las combinaciones ≤ k + BFS, unión, desempate) devuelve la misma `f`, el mismo `S` y el mismo conteo de conexos (01-12-2026). El registro de la retícula (Biobío 4.210 / 80,44 %, Metropolitana 25.119 / 88,64 %) se reprodujo en el cutover de ADR 0006.
 5. **Presupuesto**: excede → `ExactLimitExceeded`.
 6. **Fase 2**: clases de radio cambian `C(a)` y `G_conn` según la regla `min(ρu, ρv)`; greedy ≤ exacto siempre; `min_antenas_para_objetivo` consistente con la optimización.
 
 ## 10. Integración (fases, resumen)
 
 0. **Medición**: `Δ̄(G_conn)`, conteo de conexos ≤ k, solapes `|C(u)∩C(v)|` en los pilotos (insumo del informe y validación del régimen). Script desechable.
-1. **Motor**: `src/algorithms/connected.py` con `resolver` (optimización libre y conectada), `greedy_conectado`, `min_antenas_para_objetivo`; cutover: se elimina `exact.py`, `pipeline.py` y tests migrados, `max_evaluations` sustituye a `max_combinations`.
+1. **Motor**: `src/algorithms/connected.py` con `resolver` (optimización libre y conectada), `greedy_conectado`, `min_antenas_para_objetivo`; cutover: se elimina `exact.py`, `pipeline.py` y tests migrados, `max_evaluations` sustituye a `max_combinations`. Desde el 01-12-2026 la variante libre es opcional en el pipeline (`free_variant`, flag `--free-variant`, por defecto apagada): sólo `exact_connected` y `greedy_connected` corren siempre; `exact` queda `{"status": "skipped", "combinations_le_k": Σ C(n,r≤k)}`. Los consumidores de `metrics.json` leen por `algorithm`, nunca por índice.
 2. **Modelo**: clases de radio (§6), `t` de cobertura, gateways; ADR 0006 (reemplazo del algoritmo + gateway + potencia), actualización de ADR 0002, `ESTADO.md`/`NOTA-ESTADO.md`.
 3. **Informe**: mapeo a PartialConRBDS (§2), techo teórico (Thm 1/2/4 de [1]), tabla greedy-vs-exacto, datos concretos de fase 0 (comentario p7 del profesor).
-4. **Validación end-to-end**: `pytest`, `ruff`, corrida Yumbel con clases de potencia.
+4. **Validación end-to-end**: `pytest`, `ruff`, corrida Yumbel con clases de potencia; la corrida sin `free_variant` verifica `exact.status = skipped`.
 
 ## Referencias
 
@@ -256,3 +257,4 @@ Estos límites viven en la capa geográfica (cómo se construyen `C(a)` y `E_con
 [3] S. Wernicke. *Efficient detection of network motifs*. IEEE/ACM Transactions on Computational Biology and Bioinformatics 3(4):347–359, 2006 (algoritmo ESU, enumeración de subgrafos conexos sin repetición).
 
 [4] G. D'Angelo, E. Delfaraz. *Approximation algorithms for connected maximum coverage*. AAMAS 2025 (segunda referencia del profesor; baseline de aproximación, por leer: `10.5555/3709347.3743569`).
+[5] S. Wang, C. Xiao. *Novel algorithms for efficient mining of connected induced subgraphs of a given cardinality*. Journal of Computer Science and Technology (arXiv 2112.07197); cita la cota `n·(eΔ)^k / ((Δ−1)k)` de R. Uehara, *The number of connected components in graphs and its applications* (manuscrito).
