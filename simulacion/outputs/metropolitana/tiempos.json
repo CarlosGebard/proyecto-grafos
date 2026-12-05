@@ -1,0 +1,59 @@
+{
+  "instancia": "metropolitana",
+  "k": 5,
+  "repeticiones": 7,
+  "fecha": "2026-12-05T13:29:15+00:00",
+  "maquina": {
+    "cpu": "Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz",
+    "nucleos": 8,
+    "sistema": "Linux-7.3.6-11-omarchy-x86_64-with-glibc2.44",
+    "python": "3.12.16"
+  },
+  "algoritmos": {
+    "exacto_conectado": {
+      "evaluaciones": 278087,
+      "poblacion_cubierta": 26136.0,
+      "mediana_s": 9.9123,
+      "minimo_s": 9.7393,
+      "maximo_s": 10.7523,
+      "cpu_mediana_s": 9.8697,
+      "us_por_evaluacion": 35.644,
+      "registrado_en_corrida_s": 8.025109625999903
+    },
+    "exacto_libre": {
+      "evaluaciones": 384167,
+      "poblacion_cubierta": 26136.0,
+      "mediana_s": 15.7866,
+      "minimo_s": 15.2064,
+      "maximo_s": 18.6905,
+      "cpu_mediana_s": 15.7017,
+      "us_por_evaluacion": 41.093,
+      "registrado_en_corrida_s": 13.227245320000293
+    },
+    "goloso_conectado": {
+      "evaluaciones": 4097,
+      "poblacion_cubierta": 26136.0,
+      "mediana_s": 0.0398,
+      "minimo_s": 0.0362,
+      "maximo_s": 0.0426,
+      "cpu_mediana_s": 0.0396,
+      "us_por_evaluacion": 9.72,
+      "registrado_en_corrida_s": 0.03218954099975235
+    }
+  },
+  "pipeline_registrado": {
+    "etapas_s": {
+      "population": 1.6245964409999942,
+      "dem": 7.3761527389997354,
+      "water_constraints": 0.2022843800004921,
+      "candidates": 0.20811075600067852,
+      "coverage_graph": 1.0146886539996558,
+      "connectivity_graph": 0.062487205999786966,
+      "visualization": 2.51733138399959,
+      "terrain_export": 0.07003735699981917
+    },
+    "total_s": 36.90866945899961,
+    "python_corrida": "3.14.8",
+    "fecha_corrida": "2026-11-19T17:45:05.428053+00:00"
+  }
+}

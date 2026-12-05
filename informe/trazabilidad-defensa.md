@@ -1,9 +1,11 @@
 # Trazabilidad número → fuente (preparación de defensa)
 
-Verificado el 01-12-2026 contra los artefactos versionados en `simulacion/outputs/`.
-Cada número que aparece en `informe-avance.tex` e `informe-final.tex` debe poder
-señalarse aquí. Los tres pilotos vigentes son `outputs/biobio`, `outputs/metropolitana`
-y `outputs/yumbel-criterio` (versionados en git).
+Verificado el 01-12-2026 contra los artefactos versionados en `simulacion/outputs/`
+y ampliado el 05-12-2026 con las mediciones del informe final (sección 5). Cada
+número que aparece en `informe-final.tex` debe poder señalarse aquí; los de
+`informe-avance.tex` siguen en las secciones 1 a 4. Los tres pilotos vigentes son
+`outputs/biobio`, `outputs/metropolitana` y `outputs/yumbel-criterio` (versionados
+en git).
 
 Convención: en lo que sigue `<p>` = uno de los tres directorios de piloto.
 
@@ -17,6 +19,7 @@ Convención: en lo que sigue `<p>` = uno de los tres directorios de piloto.
 | Candidatos n = 40 / 35 / 25 | `outputs/<p>/metrics.json` | `num_candidates` |
 | Embudo: crudos 6.887 / 95.878 / 754.550 → finales 40 / 35 / 25 | `outputs/<p>/manifest.json` | `candidates.raw_points`, `candidates.kept` |
 | Excluidos por proximidad 88 / 249 / 590.917 | `outputs/<p>/manifest.json` | `candidates.excluded_proximity` |
+| Excluidos por pendiente 0 / 2 / 1.980 | `outputs/<p>/manifest.json` | `candidates.excluded_slope` |
 | 5 candidatas excluidas por agua (Laguna de Aculeo) | `outputs/metropolitana/manifest.json` | `water_constraints` (`generated:40, kept:35, excluded:5`) y `excluded_candidates.geojson` |
 | Radios por clase (Yumbel 30/12/6 km, proporción 8/12/3) | `outputs/yumbel-criterio/manifest.json` y `candidates.geojson` | `antenna_classes` (8/12/3 + 2 por defecto) y `radius_m` por candidato (3 de 6 km, 12 de 12 km, 10 de 30 km). Ojo: `asignar_radios` los asigna por orden de id, sin criterio de emplazamiento — asignación ilustrativa. Re-corrida 01-12-2026 con el arreglo de exportación: resultados idénticos (9.399 / 30,39 %) |
 | Presupuesto max_evaluations = 100.000 (Yumbel) | `simulacion/configs/yumbel-50km-prc.toml` | `max_evaluations` |
@@ -66,11 +69,46 @@ Ojo en la defensa: `fase0.json` tiene **dos** solapes — `solape_medio`/`solape
 | EPAS/PAS (Thm 1, 2) y exacto (2e)^{t+o(t)} (Thm 4) | [1], Teoremas 1, 2 y 4 (secciones 4–6) |
 | ESU: vecindario exclusivo Nexcl(a,S)=N(a)∖N(S), cada conexo una vez | Wernicke 2006 [2], Def. 3.1 |
 | Radios por clase verificados | `simulacion/docs/referencias-potencia-antenas.md`; biblio: ETSI TS 136 104 Tabla 6.2-1, FCC 47 CFR §15.709 / ET Docket 20-36, SUBTEL Res. 1985/2017 |
+| Conectividad con restricciones de flujo (programa entero) | Gavish y Graves, *Scheduling and routing in transportation and distribution systems: formulations and new relaxations*, informe técnico, University of Rochester, 1981 (OpenAlex W1572233287) |
+| Intersecciones de circunferencias como candidatos | Murray y Tong 2007, *IJGIS* 21(7):757–776, doi 10.1080/13658810601169857 (verificado en Crossref) |
+| Connected Maximum Coverage | Hochbaum y Rao 2020, *Information Processing Letters* 158:105940, doi 10.1016/j.ipl.2020.105940 (título corregido respecto de la bibliografía anterior); D'Angelo y Delfaraz 2025, AAMAS, pp. 538–546, doi 10.65109/aqom1345 |
+| Malla de población GHS-POP | Schiavina et al. 2023, doi 10.2905/2FF68A52-5B5B-4A22-8F40-C41DA8332CFE; método en Pesaresi et al. 2024, doi 10.1080/17538947.2024.2390454. Tile R14_C12 en `simulacion/data/downloads/ghs/` (sha256 del zip 225a2f6f14865b6982145d1adea1f80a3a87cf8df7cc8a567c2496d76676a665) |
+| Usuario (Seremi de Transportes y Telecomunicaciones) y FDT | MTT «Secretarías Regionales»; SUBTEL «SEREMI Zona Sur» y «Zona Centro»; SUBTEL «Fondo de Desarrollo de Telecomunicaciones» (título IV de la Ley 18.168); informes regionales del FDT, 3er trimestre 2026 (Biobío: 130 + 98 + 37 localidades y fibra en 21 comunas; Metropolitana: 5 + 23 + 20 localidades, 23 Zonas WiFi y fibra en 13 comunas); DPL News 13-07-2026 (Mesa de Conectividad y Seguridad Pública). Consultados el 05-12-2026 |
 
 PDF del paper: `docs/LIPIcs.ITCS.2026.80.pdf` (verificar las citas de sección
 abriéndolo antes de la defensa).
 
-## 5. Preguntas que hay que poder responder
+## 5. Estructura de los grafos, tiempos y ubicación de la población (informe final, 05-12-2026)
+
+Scripts: `simulacion/docs/report/estructura_grafos.py`, `tiempos_motor.py` y
+`ubicacion_poblacion.py`; tablas y lectura en
+`simulacion/docs/report/informe-final-medicion.md`. Cada uno escribe su JSON en
+el directorio del piloto (versionado).
+
+| Número en el informe (Biobío / Metropolitana / Yumbel) | Fuente | Campo |
+|---|---|---|
+| `G_conn`: aristas 504 / 424 / 125; densidad 0,65 / 0,71 / 0,42; grado mín./med./máx.; triángulos 3.872 / 3.136 / 257; agrupamiento 0,86 / 0,89 / 0,64; degeneración 23 / 22 / 7; largo del enlace | `outputs/<p>/estructura.json` | `g_conn.*` |
+| Pares de candidatos en radio con línea de vista 64,6 / 71,3 / 72,3 % | `estructura.json` + `manifest.json` | `g_conn.aristas`, `connectivity.los_checks` |
+| `G_cov`: aristas 556 / 4.715 / 409; densidad 0,17 / 0,43 / 0,04; localidades por antena 1/14/33, 2/121/269, 4/11/79; pares en radio 3.280 / 10.850 / 4.983 | `estructura.json` | `g_cov.*` |
+| Pares en radio con línea de vista 17,0 / 43,5 / 8,2 % | derivado | `g_cov.aristas / g_cov.pares_en_radio` |
+| Sin alcance 1.408 (16 loc.) / 2.187 (19) / 19.702 (290); techo 3.826 / 26.150 / 11.221 | `estructura.json` | `estados.poblacion_sin_alcance`, `estados.techo` (total menos sin alcance) |
+| Fracción del techo 98,1 / 99,95 / 83,8 % | `estructura.json` | `estados.fraccion_del_techo` |
+| Óptimo con m antenas: 2.169 → 3.752; 24.478 → 26.136; 5.765 → 9.399 | `estructura.json` | `curva_por_m[*].poblacion` (m = 1..5) |
+| Aporte único de cada antena (377, 126, 677, 192, 413; …) | `estructura.json` | `antenas_seleccionadas[*].aporte_unico` (peso propio menos lo que también cubren las otras cuatro) |
+| Tiempos del motor: conectado 3,38 / 9,91 / 0,16 s; libre 6,24 / 15,79 / 0,51 s; goloso 8,1 / 39,8 / 3,5 ms | `outputs/<p>/tiempos.json` | `algoritmos.*.mediana_s` (7 repeticiones, Intel i5-10210U, Python 3.12.16, 05-12-2026; cada repetición se contrastó con `metrics.json`) |
+| Corrida completa 19,5 / 36,9 / 56,2 s; grafo de cobertura 0,42 / 1,01 / 0,75 s | `manifest.json` | `pipeline_runtime_seconds`, `timings_seconds.coverage_graph` (registrados por la corrida versionada) |
+| Área de los polígonos (mediana 3,0 / 0,5 / 3,6 km²); distancia punto–centroide GHS-POP 414 / 179 / 427 m; población de la malla a menos de 500 m 33 / 59 / 28 % | `outputs/<p>/ubicacion.json` | `area.*`, `contraste_ghs.*` |
+| Sensibilidad: 78,07 / 92,23 / 34,33 %; 2 / 3 / 3 antenas en común | `ubicacion.json` | `sensibilidad.*` |
+| Radios en Yumbel: 10 de 30 km, 12 de 12 km, 3 de 6 km | `outputs/yumbel-criterio/candidates.geojson` | `radius_m` de los candidatos de la instancia |
+| PRC de Yumbel: 25 candidatos sin clasificar, 0 excluidos | `outputs/yumbel-criterio/manifest.json` | `prc_constraints` y `constraint_status = unknown` |
+| Sin capa de establecimientos sensibles en los tres pilotos | `manifest.json` | `sensitive_sites = null` |
+
+Ojo: `timings_seconds.candidates` del manifiesto excluye la generación de
+candidatos (el cronómetro se reinicia al aplicar la restricción de agua). La
+diferencia entre el total y la suma de etapas más algoritmos es, sobre todo en
+Yumbel, generación de candidatos sin registrar.
+
+## 6. Preguntas que hay que poder responder
 
 1. **¿Por qué los números cambiaron entre entregas?** Biobío 4.210→4.467→3.752 y
    Yumbel 8.950→12.063→9.399: (i) retícula→criterio (ADR 0007, comparación
@@ -90,3 +128,24 @@ abriéndolo antes de la defensa).
 5. **¿Qué pasa si el profesor pide correr algo?** `cd simulacion && uv sync
    --locked && uv run python -m src.pipeline --config configs/yumbel-50km-prc.toml`;
    cada corrida nueva va a un directorio nuevo bajo `outputs/` (ignorado por git).
+
+6. **¿Por qué la cobertura no llega al 100 %?** El techo lo fija el relieve:
+   localidades dentro del radio de alguna candidata y sin línea de vista desde
+   ninguna (16 / 19 / 290 localidades). El óptimo alcanza el 98,1 % / 99,95 % /
+   83,8 % de ese techo; en Yumbel quedan además 27 localidades alcanzables fuera
+   por presupuesto.
+7. **¿Dónde están las personas?** Cada localidad se evalúa en un punto interior
+   de su polígono (mediana de área 3,0 / 0,5 / 3,6 km²). Contrastado con la malla
+   GHS-POP (100 m), el punto queda a 414 / 179 / 427 m en mediana del centro de
+   gravedad. Al moverlo allí, la cobertura óptima cambia +6,4 / 0,0 / +3,9 p. p.
+   con 2 / 3 / 3 antenas en común. Es la limitante L1 y el siguiente trabajo.
+8. **¿Por qué Metropolitana tarda más (9,9 s) con menos candidatos que Biobío
+   (3,4 s)?** El costo por subconjunto es 35,6 µs contra 7,2 µs: cada candidata
+   cubre de mediana 121 localidades (hasta 269) y actualizar la unión cuesta más
+   por nodo.
+9. **¿La conectividad cambia la solución?** No en estos pilotos: los grafos de
+   enlaces son densos (densidad 0,42–0,71, un componente) y la solución libre, la
+   conectada y la del goloso son la misma. El informe lo declara (limitante L8).
+10. **¿Qué se le puede entregar a la Seremi?** Un apoyo de prefactibilidad bajo
+    los supuestos S1 a S9; los supuestos U1 a U4 sobre el usuario están sin
+    contrastar porque no ha habido contacto.

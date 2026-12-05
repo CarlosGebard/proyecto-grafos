@@ -1,0 +1,154 @@
+{
+  "instancia": "yumbel-criterio",
+  "k": 5,
+  "g_conn": {
+    "vertices": 25,
+    "aristas": 125,
+    "densidad": 0.4167,
+    "grado_min": 4,
+    "grado_mediano": 10,
+    "grado_medio": 10.0,
+    "grado_max": 16,
+    "componentes": [
+      25
+    ],
+    "triangulos": 257,
+    "agrupamiento_medio": 0.639,
+    "transitividad": 0.595,
+    "degeneracion": 7,
+    "enlace_km_medio": 8.34,
+    "enlace_km_max": 22.91,
+    "pares_en_radio": 173
+  },
+  "g_cov": {
+    "candidatos": 25,
+    "localidades": 435,
+    "aristas": 409,
+    "densidad": 0.0376,
+    "cobertura_por_antena_min": 4,
+    "cobertura_por_antena_mediana": 11,
+    "cobertura_por_antena_max": 79,
+    "antenas_sin_cobertura": 0,
+    "poblacion_por_antena_max": 5765.0,
+    "localidades_grado_min": 0,
+    "localidades_grado_mediana": 0,
+    "localidades_grado_max": 11,
+    "pares_en_radio": 4983,
+    "localidades_fuera_de_radio": 0,
+    "poblacion_fuera_de_radio": 0,
+    "localidades_sin_los": 290,
+    "poblacion_sin_los": 19702.0
+  },
+  "estados": {
+    "poblacion_total": 30923.0,
+    "poblacion_cubierta": 9399.0,
+    "poblacion_alcanzable_no_cubierta": 1822.0,
+    "poblacion_sin_alcance": 19702.0,
+    "localidades_cubiertas": 118,
+    "localidades_alcanzables_no_cubiertas": 27,
+    "localidades_sin_alcance": 290,
+    "techo": 11221.0,
+    "cobertura": 30.39,
+    "cobertura_techo": 36.29,
+    "fraccion_del_techo": 0.8376
+  },
+  "antenas_seleccionadas": [
+    {
+      "id": "x_709954_5881267",
+      "radio_km": 30.0,
+      "localidades_sola": 31,
+      "poblacion_sola": 3004.0,
+      "aporte_unico": 827.0,
+      "grado_conn": 8
+    },
+    {
+      "id": "x_711039_5886279",
+      "radio_km": 30.0,
+      "localidades_sola": 79,
+      "poblacion_sola": 5765.0,
+      "aporte_unico": 2461.0,
+      "grado_conn": 9
+    },
+    {
+      "id": "x_712785_5894367",
+      "radio_km": 30.0,
+      "localidades_sola": 33,
+      "poblacion_sola": 2196.0,
+      "aporte_unico": 697.0,
+      "grado_conn": 10
+    },
+    {
+      "id": "x_719593_5885073",
+      "radio_km": 12.0,
+      "localidades_sola": 17,
+      "poblacion_sola": 1466.0,
+      "aporte_unico": 499.0,
+      "grado_conn": 15
+    },
+    {
+      "id": "x_730390_5880071",
+      "radio_km": 30.0,
+      "localidades_sola": 30,
+      "poblacion_sola": 2822.0,
+      "aporte_unico": 1290.0,
+      "grado_conn": 16
+    }
+  ],
+  "curva_por_m": [
+    {
+      "m": 1,
+      "poblacion": 5765.0,
+      "cobertura": 18.64,
+      "evaluaciones": 25,
+      "seleccion": [
+        "x_711039_5886279"
+      ]
+    },
+    {
+      "m": 2,
+      "poblacion": 7277.0,
+      "cobertura": 23.53,
+      "evaluaciones": 150,
+      "seleccion": [
+        "x_711039_5886279",
+        "x_730390_5880071"
+      ]
+    },
+    {
+      "m": 3,
+      "poblacion": 8203.0,
+      "cobertura": 26.53,
+      "evaluaciones": 931,
+      "seleccion": [
+        "x_709954_5881267",
+        "x_711039_5886279",
+        "x_730390_5880071"
+      ]
+    },
+    {
+      "m": 4,
+      "poblacion": 8900.0,
+      "cobertura": 28.78,
+      "evaluaciones": 5380,
+      "seleccion": [
+        "x_709954_5881267",
+        "x_711039_5886279",
+        "x_712785_5894367",
+        "x_730390_5880071"
+      ]
+    },
+    {
+      "m": 5,
+      "poblacion": 9399.0,
+      "cobertura": 30.39,
+      "evaluaciones": 26610,
+      "seleccion": [
+        "x_709954_5881267",
+        "x_711039_5886279",
+        "x_712785_5894367",
+        "x_719593_5885073",
+        "x_730390_5880071"
+      ]
+    }
+  ]
+}

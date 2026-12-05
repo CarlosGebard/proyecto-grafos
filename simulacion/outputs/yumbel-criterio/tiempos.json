@@ -1,0 +1,59 @@
+{
+  "instancia": "yumbel-criterio",
+  "k": 5,
+  "repeticiones": 7,
+  "fecha": "2026-12-05T13:29:20+00:00",
+  "maquina": {
+    "cpu": "Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz",
+    "nucleos": 8,
+    "sistema": "Linux-7.3.6-11-omarchy-x86_64-with-glibc2.44",
+    "python": "3.12.16"
+  },
+  "algoritmos": {
+    "exacto_conectado": {
+      "evaluaciones": 26610,
+      "poblacion_cubierta": 9399.0,
+      "mediana_s": 0.1554,
+      "minimo_s": 0.151,
+      "maximo_s": 0.1607,
+      "cpu_mediana_s": 0.1547,
+      "us_por_evaluacion": 5.842,
+      "registrado_en_corrida_s": 0.1599994419993891
+    },
+    "exacto_libre": {
+      "evaluaciones": 68405,
+      "poblacion_cubierta": 9399.0,
+      "mediana_s": 0.5053,
+      "minimo_s": 0.4981,
+      "maximo_s": 0.541,
+      "cpu_mediana_s": 0.5034,
+      "us_por_evaluacion": 7.386,
+      "registrado_en_corrida_s": 0.5268698540021433
+    },
+    "goloso_conectado": {
+      "evaluaciones": 1570,
+      "poblacion_cubierta": 9399.0,
+      "mediana_s": 0.0035,
+      "minimo_s": 0.0035,
+      "maximo_s": 0.0037,
+      "cpu_mediana_s": 0.0035,
+      "us_por_evaluacion": 2.244,
+      "registrado_en_corrida_s": 0.0034686190010688733
+    }
+  },
+  "pipeline_registrado": {
+    "etapas_s": {
+      "population": 1.9207951349999348,
+      "dem": 0.37020358700101497,
+      "water_constraints": 0.6848451879995991,
+      "candidates": 2.574450648000493,
+      "coverage_graph": 0.7467416699983005,
+      "connectivity_graph": 0.029134688000340248,
+      "visualization": 6.50661114399918,
+      "terrain_export": 0.15230377199986833
+    },
+    "total_s": 56.17605144399931,
+    "python_corrida": "3.12.16",
+    "fecha_corrida": "2026-12-01T23:23:30.966808+00:00"
+  }
+}
