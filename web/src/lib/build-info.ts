@@ -14,7 +14,8 @@ export type BuildInfo = {
 };
 
 export async function fetchBuildInfo(): Promise<BuildInfo | null> {
-  const response = await fetch(publicAsset("/version.json")).catch(() => null);
+  // Siempre revalidar: la red de entrega cachea el archivo y el pie debe mostrar el commit vigente.
+  const response = await fetch(publicAsset("/version.json"), { cache: "no-cache" }).catch(() => null);
   return response?.ok ? ((await response.json()) as BuildInfo) : null;
 }
 
