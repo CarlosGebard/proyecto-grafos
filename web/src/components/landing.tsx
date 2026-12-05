@@ -284,8 +284,8 @@ export function Landing({ onEnterAtlas, onEnterLab }: LandingProps) {
               Datos y fuentes
             </p>
             <p className="mt-2 text-xs leading-relaxed text-white/60">
-              Subtel · FDT · Red Troncal Nacional de Fibra Óptica · WiFi Educativo · Censo 2017 (INE) · CASEN.
-              Contenido resumido con fines ilustrativos.
+              SUBDERE (población por localidad) · INE, Censo 2017 · SUBTEL · Fundación País Digital ·
+              DEM Copernicus GLO-30. Cada cifra de cobertura se lee de la corrida publicada del piloto.
             </p>
           </div>
           <div>
@@ -293,7 +293,8 @@ export function Landing({ onEnterAtlas, onEnterLab }: LandingProps) {
               Cobertura del modelo
             </p>
             <p className="mt-2 text-xs leading-relaxed text-white/60">
-              Ollagüe · Alto Biobío · Isla Apiao · Caleta Tortel · Villa Cerro Castillo · Puerto Edén.
+              Tres ventanas piloto, no regiones completas: Yumbel (50 × 50 km), Laja – Salto del Laja y la
+              cuenca de Angostura (Buin – Paine).
             </p>
           </div>
         </div>
