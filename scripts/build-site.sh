@@ -33,7 +33,8 @@ fi
 
 cd "$ROOT/web"
 # Instala sólo si hace falta: en Actions es la primera vez; en local se reutiliza.
-[[ -d node_modules ]] || npm ci
+# npm escribe .package-lock.json al terminar, así que una instalación interrumpida se repite.
+[[ -f node_modules/.package-lock.json ]] || npm ci
 NEXT_PUBLIC_BASE_PATH="$BASE_PATH" npm run build
 
 rm -rf "$DEST"
