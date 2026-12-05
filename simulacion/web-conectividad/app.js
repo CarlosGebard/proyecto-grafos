@@ -1231,7 +1231,9 @@ fetch("../version.json", { cache: "no-cache" })
       minute: "2-digit",
       timeZone: "America/Santiago",
     }).format(new Date(info.built_at));
-    buildInfo.append("Código fuente: ", link, ` · commit ${info.commit.slice(0, 7)} · compilado el ${date}`);
+    // Un árbol sin commit (paquete de entrega) declara «sin-commit»: se muestra tal cual.
+    const commit = info.commit.length === 40 ? info.commit.slice(0, 7) : info.commit;
+    buildInfo.append("Código fuente: ", link, ` · commit ${commit} · compilado el ${date}`);
     buildInfo.hidden = false;
   })
   .catch(() => null);

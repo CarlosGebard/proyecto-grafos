@@ -28,5 +28,7 @@ export function describeBuild(info: BuildInfo): string {
     minute: "2-digit",
     timeZone: "America/Santiago",
   }).format(new Date(info.built_at));
-  return `commit ${info.commit.slice(0, 7)} · compilado el ${date}`;
+  // Un árbol sin commit (paquete de entrega) declara «sin-commit»: se muestra tal cual.
+  const commit = info.commit.length === 40 ? info.commit.slice(0, 7) : info.commit;
+  return `commit ${commit} · compilado el ${date}`;
 }
