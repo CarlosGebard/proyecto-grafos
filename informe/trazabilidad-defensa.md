@@ -93,6 +93,8 @@ el directorio del piloto (versionado).
 | Pares en radio con línea de vista 17,0 / 43,5 / 8,2 % | derivado | `g_cov.aristas / g_cov.pares_en_radio` |
 | Sin alcance 1.408 (16 loc.) / 2.187 (19) / 19.702 (290); techo 3.826 / 26.150 / 11.221 | `estructura.json` | `estados.poblacion_sin_alcance`, `estados.techo` (total menos sin alcance) |
 | Fracción del techo 98,1 / 99,95 / 83,8 % | `estructura.json` | `estados.fraccion_del_techo` |
+| Distancia mediana a la candidata más cercana: cubiertas 1,2 / 3,5 / 3,3 km; sin alcance 9,6 / 8,3 / 11,1 km | `estructura.json` | `estados.distancia_mediana_a_candidata_m` (claves `cubiertas`, `alcanzables`, `sin_alcance`, en metros) |
+| Extensión de los candidatos: franja de 5 km × 21 km en Biobío y Metropolitana, 20 × 18 km en Yumbel | `estructura.json` | `g_conn.ancho_km`, `g_conn.alto_km` (4,9 × 21,2; 4,7 × 21,7; 20,4 × 18,0) |
 | Óptimo con m antenas: 2.169 → 3.752; 24.478 → 26.136; 5.765 → 9.399 | `estructura.json` | `curva_por_m[*].poblacion` (m = 1..5) |
 | Aporte único de cada antena (377, 126, 677, 192, 413; …) | `estructura.json` | `antenas_seleccionadas[*].aporte_unico` (peso propio menos lo que también cubren las otras cuatro) |
 | Tiempos del motor: conectado 3,38 / 9,91 / 0,16 s; libre 6,24 / 15,79 / 0,51 s; goloso 8,1 / 39,8 / 3,5 ms | `outputs/<p>/tiempos.json` | `algoritmos.*.mediana_s` (7 repeticiones, Intel i5-10210U, Python 3.12.16, 05-12-2026; cada repetición se contrastó con `metrics.json`) |

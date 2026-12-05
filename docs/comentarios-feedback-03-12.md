@@ -36,6 +36,21 @@ Los comentarios 3 (KS), 3 (VA) y 8 (VA) apuntan a lo mismo: separar lo medido
 de lo supuesto. El informe mide sobre artefactos versionados y declara como
 supuesto todo lo que dependa del usuario o de datos que el proyecto no tiene.
 
+## Feedback sobre las figuras (05-12-2026)
+
+Sobre la primera versión de las figuras del informe reescrito:
+
+| Figura | Comentario | Cambio |
+|--------|------------|--------|
+| Ubicación de la población | «Dice puntos rojos cuando son naranja; la información de la figura es difícil de entender; no queda claro cuánta población representando los puntos ni sus tamaños.» | Un solo mapa de ejemplo (Biobío) en vez de tres: puntos **naranjas** con el **área proporcional a la población** y referencias de 25, 100 y 400 hab en la leyenda; cruces azules para el centro de gravedad de la malla. A la derecha, una curva por piloto con el porcentaje de población de la malla que vive a menos de cierta distancia del punto. Pie de figura reescrito. |
+| Población de la ventana por estado | «Tiene texto sobre el gráfico y además el gráfico es poco claro; no se entiende qué quiere transmitir.» | Sin rótulos encima de las barras. El techo ya es el borde entre la franja naranja y la gris, así que se retiraron la marca vertical y el texto «techo». Porcentajes dentro de las franjas anchas, total de la ventana a la derecha y la lectura en el pie. |
+| Óptimo exacto con m antenas | «También tiene texto sobre el gráfico.» | Sin recuadro de leyenda: rótulo directo a la derecha de cada curva (piloto y valor final); los techos, en línea punteada. |
+| Grafo de los pilotos | «Las figuras son muy pequeñas y con mucha información, haciendo difícil discernir la información que quiere comunicar.» | Un solo mensaje: el grafo de enlaces, con los nodos sobre una circunferencia (la posición no es geográfica), tamaño de nodo fijo, antenas elegidas en negro y conteos en el título. Las localidades salieron de la figura; su distancia a las candidatas y la extensión de éstas pasaron al texto (§5.3 y §8.1). |
+
+Regla para las próximas figuras: un mensaje por figura, ningún texto encima de
+los datos, colores nombrados en el pie tal como se ven, y símbolos cuyo tamaño
+sea proporcional a la magnitud con referencias en la leyenda.
+
 ## Pendiente del equipo
 
 - Revisar la estructura contra `SSAP_FPS` y `TesisJavierGonzalez` (drive del

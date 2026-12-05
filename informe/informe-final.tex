@@ -9,6 +9,12 @@
 \setlength{\cftsecnumwidth}{2.3em}
 \renewcommand{\cftsecaftersnum}{.}
 \usepackage{placeins}
+% Figuras y tablas comparten página con el texto; una página sólo de flotantes
+% se admite si éstos llenan al menos el 80 %.
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
 \usetikzlibrary{positioning}
 \definecolor{accent}{RGB}{54,74,89}
 \definecolor{azul}{RGB}{0,114,178}
@@ -286,7 +292,7 @@ Las aristas de ambos grafos salen del terreno. El DEM se recorta y se lleva a un
 
 \subsection{Estructura en los pilotos}
 \label{sec:estructura}
-La Tabla~\ref{tab:estructura} describe los grafos de las tres ventanas y la Figura~\ref{fig:grafos} los dibuja. Los dos grafos se comportan al revés. $G_{conn}$ es denso: entre 42\,\% y 71\,\% de los pares de candidatos están enlazados, con agrupamiento medio de 0{,}64 a 0{,}89 y un solo componente en cada ventana, porque las antenas se colocan en sitios altos y a 30 m se ven entre sí. $G_{cov}$ es disperso donde el relieve es accidentado: su densidad es 0{,}04 en Yumbel y 0{,}17 en Biobío, contra 0{,}43 en el valle de Metropolitana. De los pares candidato--localidad dentro del radio, sólo 17\,\%, 43\,\% y 8\,\% conservan la línea de vista hasta un receptor a 1{,}5 m.
+La Tabla~\ref{tab:estructura} describe los grafos de las tres ventanas y la Figura~\ref{fig:grafos} dibuja el grafo de enlaces de cada una. Los dos grafos se comportan al revés. $G_{conn}$ es denso: entre 42\,\% y 71\,\% de los pares de candidatos están enlazados, con agrupamiento medio de 0{,}64 a 0{,}89 y un solo componente en cada ventana, porque las antenas se colocan en sitios altos y a 30 m se ven entre sí. $G_{cov}$ es disperso donde el relieve es accidentado: su densidad es 0{,}04 en Yumbel y 0{,}17 en Biobío, contra 0{,}43 en el valle de Metropolitana. De los pares candidato--localidad dentro del radio, sólo 17\,\%, 43\,\% y 8\,\% conservan la línea de vista hasta un receptor a 1{,}5 m.
 
 \begin{table}[htbp]
 \centering\footnotesize
@@ -319,12 +325,12 @@ Localidades sin alcance & 16 & 19 & 290 \\
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figuras/grafos_pilotos.pdf}
-\caption{Grafo de enlaces y estado de cada localidad en la solución óptima de los tres pilotos. Los círculos son candidatos (rellenos, los elegidos) y las líneas, enlaces con línea de vista.}
+\includegraphics[width=\textwidth]{figuras/grafos_enlaces.pdf}
+\caption{Grafo de enlaces $G_{conn}$ de cada piloto: Biobío (40 candidatos, 504 enlaces), Metropolitana (35 y 424) y Yumbel (25 y 125). Los nodos se dispusieron sobre una circunferencia en orden de identificador: su posición no es geográfica. Los círculos son candidatos, rellenos en negro los elegidos por el óptimo con $k = 5$, y las líneas, enlaces con línea de vista.}
 \label{fig:grafos}
 \end{figure}
 
-En Biobío y Metropolitana las 40 y 35 antenas candidatas cubren toda la ventana con su radio de 30 km, así que la distancia no descarta ningún par y todo el filtrado lo hace el relieve. Ninguna localidad de los tres pilotos queda fuera del radio de todas las candidatas: las que figuran ``sin alcance'' están dentro del radio de alguna y sin línea de vista desde ninguna. En Metropolitana hay un candidato de grado 1, enlazado con un único vecino; la solución óptima lo incluye y la conectividad le queda asegurada por ese solo enlace (\S\ref{sec:aporte}).
+En Biobío y Metropolitana las 40 y 35 antenas candidatas cubren toda la ventana con su radio de 30 km, así que la distancia no descarta ningún par y todo el filtrado lo hace el relieve. Ninguna localidad de los tres pilotos queda fuera del radio de todas las candidatas: las que figuran ``sin alcance'' están dentro del radio de alguna y sin línea de vista desde ninguna. En Metropolitana hay un candidato de grado 1, enlazado con un único vecino; la solución óptima lo incluye y la conectividad le queda asegurada por ese solo enlace (\S\ref{sec:aporte}). En el territorio, la generación por criterio concentra a las candidatas junto a la demanda: en Biobío y Metropolitana ocupan una franja de 5 km de ancho por unos 21 km de largo, y en Yumbel una zona de 20 por 18 km dentro de la ventana de 50 km.
 
 \FloatBarrier
 \section{Método de solución}
@@ -473,7 +479,7 @@ El resultado de Metropolitana es robusto; los de Biobío y Yumbel no lo son: cam
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figuras/ubicacion_poblacion.pdf}
-\caption{Polígonos de localidad, punto de demanda del modelo (rojo, tamaño proporcional a la población) y centro de gravedad de la malla GHS-POP dentro de cada polígono (cruz celeste). El título de cada panel da la separación mediana y máxima entre ambos.}
+\caption{El punto de demanda frente a la población. Izquierda: Biobío, como ejemplo. Cada polígono es una localidad; el punto naranja es el punto donde el modelo evalúa a toda su población (el área del punto es proporcional a esa población) y la cruz azul es el centro de gravedad de la población de la malla GHS-POP dentro del mismo polígono. Derecha: porcentaje de la población de la malla que vive a menos de la distancia indicada del punto del modelo, en los tres pilotos.}
 \label{fig:ubicacion}
 \end{figure}
 
@@ -510,7 +516,7 @@ La generación por criterio concentra candidatas cerca de la demanda y sube el g
 Todos los resultados salen de las corridas versionadas de los tres pilotos, con $k = 5$, antena a 30 m y receptor a 1{,}5 m. El presupuesto de evaluaciones es de 2 millones en Biobío y Metropolitana y de 100.000 en Yumbel.
 
 \subsection{Los tres pilotos}
-La Tabla~\ref{tab:pilotos} descompone la población de cada ventana frente a la solución óptima, y la Figura~\ref{fig:resultados} la dibuja. Llamamos \emph{techo} a la población que al menos una candidata puede cubrir: es el total menos la que no tiene línea de vista desde ninguna.
+La Tabla~\ref{tab:pilotos} descompone la población de cada ventana frente a la solución óptima, y la Figura~\ref{fig:resultados} la resume. Llamamos \emph{techo} a la población que al menos una candidata puede cubrir: es el total menos la que no tiene línea de vista desde ninguna.
 
 \begin{table}[htbp]
 \centering\footnotesize
@@ -535,11 +541,13 @@ Subconjuntos evaluados por el motor & 470.845 & 278.087 & 26.610 \\
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figuras/resultados.pdf}
-\caption{Izquierda: población de cada ventana por estado; la marca vertical es el techo que deja el grafo. Derecha: cobertura del óptimo exacto con $m$ antenas; las líneas punteadas son los techos.}
+\caption{Izquierda: población de cada ventana por estado frente a la solución con cinco antenas, con el total de la ventana a la derecha; el borde entre la franja naranja y la gris es el techo que deja el grafo. Derecha: cobertura del óptimo exacto según el número de antenas; las líneas punteadas son los techos de cada ventana.}
 \label{fig:resultados}
 \end{figure}
 
 Los tres pilotos cuentan historias distintas. En Metropolitana el problema casi se resuelve solo: el valle es plano, el 43{,}5\,\% de los pares dentro del radio conserva la línea de vista y una sola antena cubre el 86{,}4\,\% de la ventana. Lo que falta no lo arregla el algoritmo: son 19 localidades (2.187 habitantes) sin línea de vista desde ninguna de las 35 candidatas. En Biobío el techo es 73{,}1\,\%: 16 localidades, el 26{,}9\,\% de la población, quedan a la sombra desde los 40 sitios, y el óptimo deja fuera sólo 74 habitantes alcanzables. En Yumbel el relieve es el protagonista: 290 de las 435 localidades (63{,}7\,\% de la población) están dentro del radio de alguna candidata y sin línea de vista desde ninguna, con sólo el 8{,}2\,\% de los pares dentro del radio despejados. El óptimo llega al 83{,}8\,\% del techo y deja 27 localidades alcanzables (1.822 habitantes) fuera por presupuesto.
+
+La distancia a la candidata más cercana lo resume: las localidades cubiertas están a 1{,}2, 3{,}5 y 3{,}3 km en mediana de alguna candidata, y las sin alcance, a 9{,}6, 8{,}3 y 11{,}1 km.
 
 \subsection{Cuántas antenas hacen falta}
 La Tabla~\ref{tab:curva} da el óptimo exacto para cada número de antenas.

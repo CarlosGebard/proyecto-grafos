@@ -11,10 +11,10 @@ Insumo de las secciones 5 (grafo), 6.1 (ubicación de la población) y 7.5
 
 | Script | Qué mide | Escribe |
 | --- | --- | --- |
-| `estructura_grafos.py` | Estructura de `G_conn` y `G_cov`, población por estado, techo, aporte de cada antena y óptimo por número de antenas | `estructura.json` |
+| `estructura_grafos.py` | Estructura de `G_conn` y `G_cov`, población por estado, techo, aporte de cada antena, distancia a la candidata más cercana y óptimo por número de antenas | `estructura.json` |
 | `tiempos_motor.py` | Tiempo del motor exacto conectado, de la enumeración completa y del goloso, repetidos sobre los grafos publicados | `tiempos.json` |
 | `ubicacion_poblacion.py` | Tamaño de los polígonos de localidad, contraste con la malla GHS-POP y sensibilidad del óptimo a la ubicación de la población | `ubicacion.json` |
-| `figuras_informe.py` | Figuras `grafos_pilotos`, `ubicacion_poblacion` y `resultados` | `informe/figuras/` |
+| `figuras_informe.py` | Figuras `grafos_enlaces` (nodos sobre una circunferencia), `ubicacion_poblacion` (mapa de ejemplo de Biobío y curvas de distancia) y `resultados` (barras por estado y curva por número de antenas); cada figura con un solo mensaje y sin texto sobre los datos | `informe/figuras/` |
 
 Uso, desde `simulacion/`:
 
@@ -38,6 +38,7 @@ Determinista: depende sólo de artefactos versionados.
 | Transitividad / degeneración | 0,846 / 23 | 0,864 / 22 | 0,595 / 7 |
 | Enlace medio / máximo (km) | 6,35 / 18,90 | 6,18 / 17,86 | 8,34 / 22,91 |
 | Pares de candidatos en radio / con LOS | 780 / 504 (64,6 %) | 595 / 424 (71,3 %) | 173 / 125 (72,3 %) |
+| Extensión de los candidatos en el territorio (ancho × alto, km) | 4,9 × 21,2 | 4,7 × 21,7 | 20,4 × 18,0 |
 | `G_cov`: localidades / aristas | 82 / 556 | 310 / 4.715 | 435 / 409 |
 | Densidad | 0,170 | 0,435 | 0,038 |
 | Localidades cubiertas por antena (mín. / mediana / máx.) | 1 / 14 / 33 | 2 / 121 / 269 | 4 / 11 / 79 |
@@ -48,6 +49,9 @@ Determinista: depende sólo de artefactos versionados.
 | Techo (total − sin alcance) | 3.826 (73,10 %) | 26.150 (92,28 %) | 11.221 (36,29 %) |
 | Óptimo conectado | 3.752 (71,69 %) | 26.136 (92,23 %) | 9.399 (30,39 %) |
 | Fracción del techo alcanzada | 98,07 % | 99,95 % | 83,76 % |
+| Distancia mediana a la candidata más cercana: localidades cubiertas (km) | 1,2 | 3,5 | 3,3 |
+| ídem: alcanzables no cubiertas (km) | 2,4 | 0,0 | 2,7 |
+| ídem: sin alcance (km) | 9,6 | 8,3 | 11,1 |
 
 Óptimo por número de antenas `m` (habitantes cubiertos):
 

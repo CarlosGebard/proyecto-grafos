@@ -163,6 +163,17 @@ def medir(salida: Path) -> dict:
         "enlace_km_medio": round(statistics.fmean(largos) / 1000, 2) if largos else 0.0,
         "enlace_km_max": round(max(largos) / 1000, 2) if largos else 0.0,
         "pares_en_radio": manifest["connectivity"]["los_checks"],
+        # Extensión de los candidatos: ancho (este--oeste) y alto (norte--sur).
+        "ancho_km": round(
+            (max(p.x for p in puntos.values()) - min(p.x for p in puntos.values()))
+            / 1000,
+            1,
+        ),
+        "alto_km": round(
+            (max(p.y for p in puntos.values()) - min(p.y for p in puntos.values()))
+            / 1000,
+            1,
+        ),
     }
 
     # --- G_cov: incidencia candidato-localidad -------------------------------
@@ -209,6 +220,16 @@ def medir(salida: Path) -> dict:
     cubierta = exacto["population_covered"]
     sin_alcance_pob = graph.weight(set(sin_alcance))
     techo = total - sin_alcance_pob
+    cubiertas, alcanzables = set(exacto["covered"]), set().union(*cov.values())
+    por_estado = {
+        "cubiertas": cubiertas,
+        "alcanzables": alcanzables - cubiertas,
+        "sin_alcance": set(sin_alcance),
+    }
+    cercana = {
+        d: min(puntos_localidad[d].distance(puntos[a]) for a in puntos)
+        for d in sorted(pesos)
+    }
     estados = {
         "poblacion_total": total,
         "poblacion_cubierta": cubierta,
@@ -223,6 +244,12 @@ def medir(salida: Path) -> dict:
         "cobertura": round(100 * cubierta / total, 2),
         "cobertura_techo": round(100 * techo / total, 2),
         "fraccion_del_techo": round(cubierta / techo, 4) if techo else 0.0,
+        # Mediana de la distancia a la candidata más cercana, por estado.
+        "distancia_mediana_a_candidata_m": {
+            nombre: round(statistics.median(cercana[d] for d in members))
+            for nombre, members in por_estado.items()
+            if members
+        },
     }
 
     # --- Aporte de cada antena seleccionada -----------------------------------

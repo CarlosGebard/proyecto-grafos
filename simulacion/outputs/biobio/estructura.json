@@ -18,7 +18,9 @@
     "degeneracion": 23,
     "enlace_km_medio": 6.35,
     "enlace_km_max": 18.9,
-    "pares_en_radio": 780
+    "pares_en_radio": 780,
+    "ancho_km": 4.9,
+    "alto_km": 21.2
   },
   "g_cov": {
     "candidatos": 40,
@@ -50,7 +52,12 @@
     "techo": 3826.0,
     "cobertura": 71.69,
     "cobertura_techo": 73.1,
-    "fraccion_del_techo": 0.9807
+    "fraccion_del_techo": 0.9807,
+    "distancia_mediana_a_candidata_m": {
+      "cubiertas": 1240,
+      "alcanzables": 2356,
+      "sin_alcance": 9611
+    }
   },
   "antenas_seleccionadas": [
     {
