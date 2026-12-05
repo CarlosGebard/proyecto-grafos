@@ -175,7 +175,8 @@ def main() -> None:
     if site["commit"] != commit:
         sys.exit(
             f"El sitio desplegado se compiló desde {site['commit']}, no desde {commit}.\n"
-            "Vuelve a publicar (Actions → Publicar sitio → Run workflow) y repite."
+            "Vuelve a publicar (Actions → Publicar sitio → Run workflow) y repite. Si acabas de "
+            "publicar, espera: la red de entrega de Pages sirve el version.json anterior hasta 10 minutos."
         )
     if site["repository"] != REPOSITORY:
         sys.exit(f"El sitio declara otro repositorio: {site['repository']}")

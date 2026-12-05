@@ -87,7 +87,7 @@ uv run ruff format --check .
 - Los `metrics.json` versionados de los pilotos son corridas con la variante libre (`results` = exact, exact_connected, greedy_connected, presupuesto 2M en Biobío/Metropolitana); sus números siguen siendo válidos para las tablas del informe. Corridas nuevas sin `free_variant` tienen dos entradas.
 - El número de combos de Yumbel a 5 km de espaciado sería `C(121,5) ≈ 1,99·10⁸` > presupuesto: por eso existe la fase 0 de medición (contar subconjuntos conexos reales y Δ̄ antes de prometer rendimientos).
 - Este archivo, `docs/algoritmo-conectado.md` y `NOTA-ESTADO.md` deben mantenerse al día con el estado real; si cambias el alcance, actualízalos en el mismo commit.
-- **El sitio sigue `main`**: tras cada push a `main`, volver a publicar (Actions de `not-narleeek/proyecto-grafos` → *Run workflow*, o la ejecución nocturna) antes de `python3 scripts/package-delivery.py`; el script falla si el sitio no se compiló desde el commit que se empaqueta. Para probar el sitio en local: `scripts/build-site.sh` y `python3 -m http.server 8000 -d site` (probar `/` y `/web-conectividad/`).
+- **El sitio sigue `main`**: tras cada push a `main`, volver a publicar (Actions de `not-narleeek/proyecto-grafos` → *Run workflow*, o la ejecución nocturna) antes de `python3 scripts/package-delivery.py`; el script falla si el sitio no se compiló desde el commit que se empaqueta. Tras publicar, la red de entrega de Pages sirve el `version.json` anterior hasta 10 minutos: el pie de las páginas y el script ven el commit nuevo sólo después. Para probar el sitio en local: `scripts/build-site.sh` y `python3 -m http.server 8000 -d site` (probar `/` y `/web-conectividad/`).
 
 ## 6. Mapa rápido del repositorio
 
