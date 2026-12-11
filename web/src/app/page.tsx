@@ -6,10 +6,15 @@ import { ArrowLeft, MousePointerClick } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   ChileMap,
+  type MapFocus,
   type MapZoomApi,
 } from "@/components/atlas/chile-map";
 import { LocalitySheet } from "@/components/atlas/locality-sheet";
 import { SimulationView } from "@/components/atlas/simulation-view";
+import {
+  simulationLayersForStep,
+  type SimulationLayers,
+} from "@/components/atlas/simulation-layers";
 import { AlgorithmLab } from "@/components/learn/algorithm-lab";
 import { Landing } from "@/components/landing";
 import {
@@ -30,6 +35,9 @@ export default function Home() {
   const [phase, setPhase] = useState<Phase>("atlas");
   const [bundles, setBundles] = useState<Partial<Record<PilotId, SimulationBundle>>>({});
   const [simStep, setSimStep] = useState(0);
+  const [simLayers, setSimLayers] = useState<SimulationLayers>(() =>
+    simulationLayersForStep(0),
+  );
   const [mapZoom, setMapZoom] = useState<number | null>(null);
   const zoomApiRef = useRef<MapZoomApi>(null);
 
@@ -70,6 +78,17 @@ export default function Home() {
   }, [bundles]);
 
   const activeBundle = active ? bundles[active.id] ?? null : null;
+  const mapFocus = useMemo<MapFocus>(
+    () =>
+      active
+        ? {
+            center: active.center,
+            zoom: active.focusZoom,
+            bounds: activeBundle?.bounds,
+          }
+        : null,
+    [active, activeBundle],
+  );
 
   // al salir del atlas, restaurar todo
   const backToLanding = useCallback(() => {
@@ -78,6 +97,7 @@ export default function Home() {
     setActive(null);
     setPhase("atlas");
     setSimStep(0);
+    setSimLayers(simulationLayersForStep(0));
     setMapZoom(null);
   }, []);
 
@@ -88,8 +108,9 @@ export default function Home() {
       setSelected(null);
       setActive(pilot);
       setSimStep(0);
+      setSimLayers(simulationLayersForStep(0));
       setPhase("flying");
-      window.setTimeout(() => setPhase("sim"), 2000);
+      window.setTimeout(() => setPhase("sim"), 1200);
     },
     [bundles],
   );
@@ -98,7 +119,13 @@ export default function Home() {
     setPhase("atlas");
     setActive(null);
     setSimStep(0);
+    setSimLayers(simulationLayersForStep(0));
     setMapZoom(null);
+  }, []);
+
+  const handleSimulationStepChange = useCallback((step: number) => {
+    setSimStep(step);
+    setSimLayers(simulationLayersForStep(step));
   }, []);
 
   // tecla Escape cierra la carta (solo en el atlas)
@@ -130,20 +157,13 @@ export default function Home() {
           <ChileMap
             selectedId={selected?.id ?? null}
             onSelect={setSelected}
-            focus={
-              active
-                ? {
-                    center: active.center,
-                    zoom: active.focusZoom,
-                    bounds: activeBundle?.bounds,
-                  }
-                : null
-            }
+            focus={mapFocus}
             dimmed={selected !== null}
             dots={dots}
             simPilot={phase === "atlas" ? null : active}
             simBundle={phase === "atlas" ? null : activeBundle}
             simStep={simStep}
+            simLayers={simLayers}
             zoomApi={zoomApiRef}
             onZoomChange={setMapZoom}
           />
@@ -194,9 +214,12 @@ export default function Home() {
                 pilot={active}
                 bundle={activeBundle}
                 onExit={exitSimulation}
-                onStepChange={setSimStep}
+                onStepChange={handleSimulationStepChange}
+                layerVisibility={simLayers}
+                onLayerVisibilityChange={setSimLayers}
                 zoomApi={zoomApiRef}
                 zoomLevel={mapZoom}
+                mapSettled={phase === "sim"}
               />
             )}
           </AnimatePresence>
