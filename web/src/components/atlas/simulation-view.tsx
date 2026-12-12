@@ -5,12 +5,16 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
+  CircleDot,
+  Layers3,
   ListChecks,
   Minus,
   Pause,
   Play,
   Plus,
   RotateCcw,
+  Route,
+  Scan,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +25,11 @@ import {
   type SimulationBundle,
 } from "@/lib/pilots";
 import type { MapZoomApi } from "@/components/atlas/chile-map";
+import {
+  simulationLayersForStep,
+  type SimulationLayerKey,
+  type SimulationLayers,
+} from "@/components/atlas/simulation-layers";
 
 type SimulationViewProps = {
   pilot: Pilot;
@@ -32,7 +41,23 @@ type SimulationViewProps = {
   zoomApi: { current: MapZoomApi };
   /** nivel de zoom actual del mapa (para la lectura del panel) */
   zoomLevel: number | null;
+  /** evita interrumpir el vuelo inicial con controles prematuros */
+  mapSettled: boolean;
+  /** capas analíticas visibles sobre el mapa */
+  layerVisibility: SimulationLayers;
+  onLayerVisibilityChange: (layers: SimulationLayers) => void;
 };
+
+const LAYER_CONTROLS: readonly {
+  key: SimulationLayerKey;
+  label: string;
+  icon: typeof CircleDot;
+  availableFrom: number;
+}[] = [
+  { key: "population", label: "Población", icon: CircleDot, availableFrom: 0 },
+  { key: "coverage", label: "Cobertura", icon: Scan, availableFrom: 2 },
+  { key: "network", label: "Red", icon: Route, availableFrom: 3 },
+];
 
 const STEP_TITLES = [
   {
@@ -49,7 +74,7 @@ const STEP_TITLES = [
   },
   {
     title: "Solución conectada",
-    copy: "El motor exacto (ESU + poda) elige hasta k antenas que maximizan la población única cubierta con la red en un solo componente. Los puntos brillantes señalan dónde queda esa población cubierta; pasa el cursor por una localidad para ver su población.",
+    copy: "Quedan sólo las k antenas elegidas y sus enlaces. Los puntos luminosos muestran población cubierta; los anillos huecos, población alcanzable sin antena; los puntos atenuados quedan fuera de alcance.",
   },
 ] as const;
 
@@ -60,6 +85,9 @@ export function SimulationView({
   onStepChange,
   zoomApi,
   zoomLevel,
+  mapSettled,
+  layerVisibility,
+  onLayerVisibilityChange,
 }: SimulationViewProps) {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -97,12 +125,35 @@ export function SimulationView({
     setStep(0);
     setPlaying(false);
     setShowRestrictions(false);
+    onLayerVisibilityChange(simulationLayersForStep(0));
   };
   const next = () => setStep((s) => Math.min(3, s + 1));
   const prev = () => setStep((s) => Math.max(0, s - 1));
 
   const m = bundle.metrics;
   const showSolution = step >= 3;
+  const zoomLabel = mapSettled ? (zoomApi.current?.label() ?? "NIVEL 1 DE 1") : "ENCUADRANDO ZONA";
+  const canZoomOut = mapSettled && (zoomApi.current?.canZoomOut() ?? false);
+  const canZoomIn = mapSettled && (zoomApi.current?.canZoomIn() ?? false);
+  const defaultLayers = simulationLayersForStep(step);
+  const layersCustomized = LAYER_CONTROLS.some(
+    ({ key }) => layerVisibility[key] !== defaultLayers[key],
+  );
+  const showCandidateLegend = step >= 1 && !showSolution;
+  const showCoverageLegend = step >= 2 && layerVisibility.coverage;
+  const showNetworkLegend = showSolution && layerVisibility.network;
+  const hasVisibleLegend =
+    layerVisibility.population ||
+    showCandidateLegend ||
+    showCoverageLegend ||
+    showNetworkLegend;
+
+  const toggleLayer = (key: SimulationLayerKey) => {
+    onLayerVisibilityChange({
+      ...layerVisibility,
+      [key]: !layerVisibility[key],
+    });
+  };
 
   return (
     <motion.div
@@ -115,7 +166,7 @@ export function SimulationView({
       aria-label={`Simulación del piloto ${pilot.name}`}
     >
       {/* ── columna izquierda: control, restricciones y leyenda ── */}
-      <div className="pointer-events-none absolute inset-y-4 left-4 flex w-[min(92vw,320px)] flex-col gap-3">
+      <div className="pointer-events-none absolute bottom-4 left-4 right-4 top-16 flex w-auto flex-col gap-3 sm:inset-y-4 sm:right-auto sm:top-4 sm:w-[min(92vw,320px)]">
         {/* panel de control */}
         <div className="pointer-events-auto shrink-0 rounded-lg border border-white/10 bg-night-2/90 p-4 backdrop-blur-sm">
         <p
@@ -138,6 +189,7 @@ export function SimulationView({
           <Button
             variant={playing ? "secondary" : "default"}
             size="sm"
+            disabled={!mapSettled}
             onClick={() => {
               if (step >= 3 && !playing) setStep(0);
               setPlaying((p) => !p);
@@ -145,7 +197,9 @@ export function SimulationView({
             className={`col-span-2 map-focus ${playing ? "bg-white/15 text-white hover:bg-white/25" : "bg-signal text-night hover:bg-signal-hot"}`}
             aria-pressed={playing}
           >
-            {playing ? (
+            {!mapSettled ? (
+              "Encuadrando zona…"
+            ) : playing ? (
               <>
                 <Pause className="h-3.5 w-3.5" aria-hidden /> Pausar visualización
               </>
@@ -159,7 +213,7 @@ export function SimulationView({
             variant="outline"
             size="sm"
             onClick={prev}
-            disabled={step === 0}
+            disabled={!mapSettled || step === 0}
             aria-label="Paso anterior"
             className="map-focus border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
           >
@@ -169,7 +223,7 @@ export function SimulationView({
             variant="outline"
             size="sm"
             onClick={next}
-            disabled={step === 3}
+            disabled={!mapSettled || step === 3}
             aria-label="Paso siguiente"
             className="map-focus border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
           >
@@ -200,7 +254,8 @@ export function SimulationView({
             <button
               onClick={() => zoomApi.current?.zoomOut()}
               aria-label="Alejar zoom"
-              className="map-focus rounded p-1.5 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+              disabled={!canZoomOut}
+              className="map-focus rounded p-1.5 text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-25"
             >
               <Minus className="h-3.5 w-3.5" aria-hidden />
             </button>
@@ -208,15 +263,62 @@ export function SimulationView({
               className="flex-1 text-center text-[11px] text-white/60"
               style={{ fontFamily: "var(--font-carto)" }}
             >
-              ZOOM {zoomLevel != null ? zoomLevel.toFixed(1) : "—"}
+              {zoomLevel != null ? zoomLabel : "ENCUADRANDO ZONA"}
             </span>
             <button
               onClick={() => zoomApi.current?.zoomIn()}
               aria-label="Acercar zoom"
-              className="map-focus rounded p-1.5 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+              disabled={!canZoomIn}
+              className="map-focus rounded p-1.5 text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-25"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
             </button>
+          </div>
+
+          <div
+            className="col-span-2 mt-1 border-t border-white/10 pt-2"
+            role="group"
+            aria-label="Capas visibles"
+          >
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <p
+                className="flex items-center gap-1.5 text-[10px] tracking-[0.16em] text-white/50"
+                style={{ fontFamily: "var(--font-carto)" }}
+              >
+                <Layers3 className="h-3 w-3" aria-hidden /> CAPAS VISIBLES
+              </p>
+              <button
+                type="button"
+                onClick={() => onLayerVisibilityChange(defaultLayers)}
+                disabled={!layersCustomized}
+                className="map-focus text-[10px] text-signal transition-colors hover:text-signal-hot disabled:cursor-default disabled:text-white/25"
+              >
+                Restaurar
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {LAYER_CONTROLS.map(({ key, label, icon: Icon, availableFrom }) => {
+                const available = mapSettled && step >= availableFrom;
+                const active = available && layerVisibility[key];
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => toggleLayer(key)}
+                    disabled={!available}
+                    aria-pressed={active}
+                    className={`map-focus flex min-w-0 items-center justify-center gap-1 rounded border px-1.5 py-2 text-[10px] transition-[background-color,border-color,color,transform] active:translate-y-px ${
+                      active
+                        ? "border-signal/60 bg-signal/15 text-signal-hot"
+                        : "border-white/15 bg-white/[0.03] text-white/55 hover:border-white/30 hover:bg-white/[0.07] hover:text-white"
+                    } disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-transparent disabled:text-white/20`}
+                  >
+                    <Icon className="h-3 w-3 shrink-0" aria-hidden />
+                    <span className="truncate">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -238,7 +340,7 @@ export function SimulationView({
       </div>
 
       {/* ── leyenda (anclada al pie de la columna) ── */}
-      <div className="thin-scroll pointer-events-auto mt-auto w-full shrink-0 overflow-y-auto rounded-lg border border-white/10 bg-night-2/90 px-4 py-3 backdrop-blur-sm">
+      <div className="thin-scroll pointer-events-auto mt-auto hidden w-full shrink-0 overflow-y-auto rounded-lg border border-white/10 bg-night-2/90 px-4 py-3 backdrop-blur-sm sm:block">
         <p
           className="mb-2 text-[10px] uppercase tracking-[0.2em] text-white/50"
           style={{ fontFamily: "var(--font-carto)" }}
@@ -246,11 +348,13 @@ export function SimulationView({
           Leyenda
         </p>
         <ul className="grid grid-cols-1 gap-y-1.5">
-          <li className="flex items-center gap-2 text-xs text-white/75">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-white/60" />
-            Localidad (tamaño ∝ √población)
-          </li>
-          {showSolution && (
+          {!showSolution && layerVisibility.population && (
+            <li className="flex items-center gap-2 text-xs text-white/75">
+              <span className="inline-block h-2.5 w-2.5 rounded-full bg-white/60" />
+              Localidad (tamaño ∝ √población)
+            </li>
+          )}
+          {showSolution && layerVisibility.population && (
             <>
               <li className="flex items-center gap-2 text-xs text-white/75">
                 <span className="inline-block h-2.5 w-2.5 rounded-full bg-signal-hot shadow-[0_0_8px_2px_var(--signal-deep)]" />
@@ -266,31 +370,44 @@ export function SimulationView({
               </li>
             </>
           )}
-          <li className="flex items-center gap-2 text-xs text-white/75">
-            <span className="inline-block h-2.5 w-3.5 [clip-path:polygon(50%_0,100%_100%,0_100%)] bg-white/50" />
-            Antena candidata (criterio territorial)
-          </li>
-          <li className="flex items-center gap-2 text-xs text-white/75">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-signal-hot shadow-[0_0_8px_2px_var(--signal)]" />
-            Antena de la solución (k = {m.k})
-          </li>
-          <li className="flex items-center gap-2 text-xs text-white/75">
-            <span
-              className="inline-block h-0.5 w-4"
-              style={{
-                backgroundImage:
-                  "repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 6px)",
-              }}
-            />
-            Enlace de la red conectada
-          </li>
-          <li className="flex items-center gap-2 text-xs text-white/75">
-            <span className="relative inline-block h-3 w-3">
-              <span className="absolute inset-0 rounded-full border border-signal/70" />
-              <span className="absolute inset-0 scale-150 rounded-full border border-signal/30" />
-            </span>
-            Alcance nominal ρ(a) con LOS
-          </li>
+          {showCandidateLegend && (
+            <li className="flex items-center gap-2 text-xs text-white/75">
+              <span className="inline-block h-2.5 w-3.5 [clip-path:polygon(50%_0,100%_100%,0_100%)] bg-white/50" />
+              Antena candidata (criterio territorial)
+            </li>
+          )}
+          {showNetworkLegend && (
+            <>
+              <li className="flex items-center gap-2 text-xs text-white/75">
+                <span className="inline-block h-2.5 w-2.5 rounded-full bg-signal-hot shadow-[0_0_8px_2px_var(--signal)]" />
+                Antena de la solución (k = {m.k})
+              </li>
+              <li className="flex items-center gap-2 text-xs text-white/75">
+                <span
+                  className="inline-block h-0.5 w-4"
+                  style={{
+                    backgroundImage:
+                      "repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 6px)",
+                  }}
+                />
+                Enlace de la red conectada
+              </li>
+            </>
+          )}
+          {showCoverageLegend && (
+            <li className="flex items-center gap-2 text-xs text-white/75">
+              <span className="relative inline-block h-3 w-3">
+                <span className="absolute inset-0 rounded-full border border-signal/70" />
+                <span className="absolute inset-0 scale-150 rounded-full border border-signal/30" />
+              </span>
+              Alcance nominal ρ(a) con LOS
+            </li>
+          )}
+          {!hasVisibleLegend && (
+            <li className="text-xs leading-relaxed text-white/45">
+              Activa una capa para volver a mostrar datos sobre el mapa.
+            </li>
+          )}
         </ul>
       </div>
       </div>
@@ -304,7 +421,7 @@ export function SimulationView({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={{ duration: 0.4, ease: "easeOut" }}
-            className="pointer-events-auto absolute right-4 top-16 w-[min(92vw,300px)] rounded-lg border border-white/10 bg-night-2/95 p-4 backdrop-blur-sm"
+            className="thin-scroll pointer-events-auto absolute bottom-4 left-4 right-4 max-h-[38dvh] w-auto overflow-y-auto rounded-lg border border-white/10 bg-night-2/95 p-4 backdrop-blur-sm sm:bottom-auto sm:left-auto sm:right-4 sm:top-16 sm:max-h-none sm:w-[min(92vw,300px)]"
             role="status"
             aria-label="Resultados del motor exacto"
           >
@@ -341,7 +458,7 @@ export function SimulationView({
                 <dt className="text-white/45">Dónde queda la población cubierta</dt>
                 <dd className="mt-0.5 text-sm text-white/85">
                   {formatNumber(m.byStatus.covered)} de {formatNumber(m.numDemandNodes)} localidades
-                  brillantes en el mapa
+                  luminosas en el mapa
                 </dd>
               </div>
               <div>

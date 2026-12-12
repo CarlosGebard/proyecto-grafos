@@ -11,6 +11,7 @@ import {
   type SimulationBundle,
 } from "@/lib/pilots";
 import { publicAsset } from "@/lib/utils";
+import type { SimulationLayers } from "@/components/atlas/simulation-layers";
 
 export type MapFocus = {
   center: [number, number];
@@ -22,6 +23,9 @@ export type MapFocus = {
 export type MapZoomApi = {
   zoomIn: () => void;
   zoomOut: () => void;
+  canZoomIn: () => boolean;
+  canZoomOut: () => boolean;
+  label: () => string;
 } | null;
 
 type ChileMapProps = {
@@ -38,6 +42,8 @@ type ChileMapProps = {
   simBundle: SimulationBundle | null;
   /** Paso de la secuencia: 0 localidades · 1 candidatas · 2 cobertura · 3 solución. */
   simStep: number;
+  /** Capas analíticas que la persona mantiene visibles. */
+  simLayers: SimulationLayers;
   /** API de zoom del mapa para los controles del panel de simulación. */
   zoomApi: { current: MapZoomApi };
   onZoomChange?: (zoom: number) => void;
@@ -54,6 +60,20 @@ const OVERVIEW_BOUNDS: Leaflet.LatLngBoundsExpression = [
 ];
 
 const TILE_URL = "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png";
+const ATLAS_MIN_ZOOM = 4;
+const ATLAS_MAX_ZOOM = 7;
+const SIMULATION_MAX_ZOOM = 15;
+
+/** Separación editorial en la vista país. Se aplica en píxeles y se desvanece
+ * al acercarse: las líneas guía conservan la referencia geográfica real. */
+const OVERVIEW_MARKER_OFFSETS: Partial<Record<PilotId, [number, number]>> = {
+  yumbel: [-18, -28],
+  biobio: [24, 30],
+};
+
+function overviewOffsetFactor(zoom: number) {
+  return Math.max(0, Math.min(1, (8.25 - zoom) / 1.75));
+}
 
 /* metadatos de las capas de simulación */
 type LocMeta = {
@@ -73,6 +93,7 @@ type SimData = {
   bundle: SimulationBundle;
   canvas: Leaflet.Canvas;
   gVeil: Leaflet.LayerGroup;
+  veil: Leaflet.Rectangle;
   gLoc: Leaflet.LayerGroup;
   gHalo: Leaflet.LayerGroup;
   gCand: Leaflet.LayerGroup;
@@ -108,6 +129,7 @@ export function ChileMap({
   simPilot,
   simBundle,
   simStep,
+  simLayers,
   zoomApi,
   onZoomChange,
 }: ChileMapProps) {
@@ -115,10 +137,10 @@ export function ChileMap({
   const mapRef = useRef<Leaflet.Map | null>(null);
   const leafletRef = useRef<typeof Leaflet | null>(null);
   const markersRef = useRef<Record<string, Leaflet.Marker>>({});
+  const markerGuidesRef = useRef<Record<string, Leaflet.Polyline>>({});
   /** capa de atlas (marcadores de pilotos + puntos de localidades) */
   const atlasLayerRef = useRef<Leaflet.LayerGroup | null>(null);
   const simDataRef = useRef<SimData | null>(null);
-  const restrictTokenRef = useRef(0);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const onZoomRef = useRef(onZoomChange);
@@ -130,6 +152,7 @@ export function ChileMap({
   /* ── inicialización del mapa ─────────────────────────────────── */
   useEffect(() => {
     let cancelled = false;
+    let resizeObserver: ResizeObserver | null = null;
     void (async () => {
       const mod = await import("leaflet");
       const L = ((mod.default ?? mod) as typeof Leaflet) ?? mod;
@@ -143,15 +166,20 @@ export function ChileMap({
       const map = L.map(containerRef.current, {
         zoomControl: false,
         attributionControl: false,
-        minZoom: 4,
-        maxZoom: 17,
+        minZoom: ATLAS_MIN_ZOOM,
+        maxZoom: ATLAS_MAX_ZOOM,
         maxBounds: OVERVIEW_BOUNDS,
         maxBoundsViscosity: 1,
-        zoomSnap: 0.25,
+        zoomSnap: 1,
+        zoomDelta: 1,
+        wheelPxPerZoomLevel: 120,
+        doubleClickZoom: false,
         scrollWheelZoom: true,
       });
       mapRef.current = map;
       map.fitBounds(OVERVIEW_BOUNDS, { animate: false });
+      resizeObserver = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+      resizeObserver.observe(containerRef.current);
 
       /* teselas topográficas (estilo tipo Tracestrack Topo) */
       L.tileLayer(TILE_URL, {
@@ -211,6 +239,15 @@ export function ChileMap({
 
       /* puntos de interés pulsantes (pilotos) */
       for (const pilot of PILOTS) {
+        const truePosition: Leaflet.LatLngExpression = [pilot.center[1], pilot.center[0]];
+        const guide = L.polyline([truePosition, truePosition], {
+          color: signal,
+          weight: 1,
+          opacity: 0,
+          dashArray: "2 4",
+          interactive: false,
+          className: "atlas-marker-guide",
+        }).addTo(atlasLayerRef.current);
         const marker = L.marker([pilot.center[1], pilot.center[0]], {
           icon: L.divIcon({
             className: "atlas-marker-outer",
@@ -225,20 +262,60 @@ export function ChileMap({
         marker.on("click", () => onSelectRef.current(pilot));
         marker.addTo(atlasLayerRef.current);
         markersRef.current[pilot.id] = marker;
+        markerGuidesRef.current[pilot.id] = guide;
       }
 
+      const positionPilotMarkers = () => {
+        const factor = overviewOffsetFactor(map.getZoom());
+        for (const pilot of PILOTS) {
+          const marker = markersRef.current[pilot.id];
+          const guide = markerGuidesRef.current[pilot.id];
+          if (!marker || !guide) continue;
+          const truePosition = L.latLng(pilot.center[1], pilot.center[0]);
+          const [offsetX, offsetY] = OVERVIEW_MARKER_OFFSETS[pilot.id] ?? [0, 0];
+          const displayPoint = map
+            .latLngToLayerPoint(truePosition)
+            .add(L.point(offsetX * factor, offsetY * factor));
+          const displayPosition = map.layerPointToLatLng(displayPoint);
+          marker.setLatLng(displayPosition);
+          guide.setLatLngs([truePosition, displayPosition]);
+          guide.setStyle({ opacity: factor * 0.72 });
+        }
+      };
+      positionPilotMarkers();
+      map.on("zoom move", positionPilotMarkers);
+
+      const changeZoom = (direction: -1 | 1) => {
+        const activeMap = mapRef.current;
+        if (!activeMap) return;
+        const current = activeMap.getZoom();
+        const target = direction > 0 ? Math.floor(current) + 1 : Math.ceil(current) - 1;
+        const clamped = Math.max(activeMap.getMinZoom(), Math.min(activeMap.getMaxZoom(), target));
+        if (clamped !== current) activeMap.setZoom(clamped, { animate: true });
+      };
       zoomApi.current = {
-        zoomIn: () => mapRef.current?.zoomIn(),
-        zoomOut: () => mapRef.current?.zoomOut(),
+        zoomIn: () => changeZoom(1),
+        zoomOut: () => changeZoom(-1),
+        canZoomIn: () => map.getZoom() < map.getMaxZoom() - 0.01,
+        canZoomOut: () => map.getZoom() > map.getMinZoom() + 0.01,
+        label: () => {
+          const minimum = map.getMinZoom();
+          const maximum = map.getMaxZoom();
+          const current = Math.max(minimum, Math.min(maximum, Math.round(map.getZoom())));
+          return `NIVEL ${current - minimum + 1} DE ${maximum - minimum + 1}`;
+        },
       };
       map.on("zoomend", () => onZoomRef.current?.(map.getZoom()));
+      onZoomRef.current?.(map.getZoom());
 
       setMapReady(true);
     })();
 
     return () => {
       cancelled = true;
+      resizeObserver?.disconnect();
       zoomApi.current = null;
+      markerGuidesRef.current = {};
       mapRef.current?.remove();
       mapRef.current = null;
     };
@@ -247,35 +324,68 @@ export function ChileMap({
   /* ── vuelo al punto / regreso a la vista general ─────────────── */
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    const L = leafletRef.current;
+    if (!map || !L) return;
     if (firstFocusRun.current) {
       firstFocusRun.current = false;
       if (!focus) return;
     }
     if (focus) {
+      map.stop();
+      map.setMinZoom(ATLAS_MIN_ZOOM);
+      map.setMaxZoom(SIMULATION_MAX_ZOOM);
+      map.setMaxBounds(OVERVIEW_BOUNDS);
       if (focus.bounds) {
         const [w, s, e, n] = focus.bounds;
+        const bounds = L.latLngBounds([s, w], [n, e]);
+        let settled = false;
+        const settleFlight = () => {
+          if (settled || mapRef.current !== map) return;
+          settled = true;
+          const baseZoom = Math.round(map.getZoom());
+          const minimum = Math.max(7, baseZoom - 1);
+          const maximum = Math.min(SIMULATION_MAX_ZOOM, baseZoom + 2);
+          map.setMinZoom(minimum);
+          map.setMaxZoom(maximum);
+          map.setMaxBounds(bounds.pad(0.18));
+          const current = Math.max(minimum, Math.min(maximum, baseZoom));
+          if (map.getZoom() !== current) map.setZoom(current, { animate: false });
+          onZoomRef.current?.(current);
+          recompositeOverlay(map);
+        };
+        map.once("moveend", settleFlight);
         map.flyToBounds(
           [
             [s, w],
             [n, e],
           ],
-          { duration: 2.0, easeLinearity: 0.18 },
+          {
+            duration: 1.05,
+            easeLinearity: 0.3,
+            maxZoom: Math.round(focus.zoom),
+          },
         );
+        const fallback = window.setTimeout(settleFlight, 1400);
+        return () => {
+          window.clearTimeout(fallback);
+          map.off("moveend", settleFlight);
+        };
       } else {
-        map.flyTo([focus.center[1], focus.center[0]], focus.zoom, {
-          duration: 1.9,
-          easeLinearity: 0.18,
+        map.flyTo([focus.center[1], focus.center[0]], Math.round(focus.zoom), {
+          duration: 1.05,
+          easeLinearity: 0.3,
         });
       }
     } else {
       /* restaurar límites del atlas ANTES de volar de regreso: si el vuelo
          parte con el minZoom de la simulación (p. ej. 11), queda clamp */
-      map.setMinZoom(4);
+      map.stop();
+      map.setMinZoom(ATLAS_MIN_ZOOM);
+      map.setMaxZoom(ATLAS_MAX_ZOOM);
       map.setMaxBounds(OVERVIEW_BOUNDS);
-      map.flyToBounds(OVERVIEW_BOUNDS, { duration: 1.4 });
+      map.flyToBounds(OVERVIEW_BOUNDS, { duration: 0.85, maxZoom: ATLAS_MAX_ZOOM });
     }
-  }, [focus]);
+  }, [focus, mapReady]);
 
   /* ── estado visual del punto seleccionado ────────────────────── */
   useEffect(() => {
@@ -365,7 +475,7 @@ export function ChileMap({
 
     /* velo nocturno bajo los datos: oscurece las teselas sin apagar la red */
     const gVeil = L.layerGroup();
-    L.rectangle(
+    const veil = L.rectangle(
       [
         [-85, -540],
         [85, 540],
@@ -374,7 +484,7 @@ export function ChileMap({
         pane: "simVeilPane",
         stroke: false,
         fillColor: night,
-        fillOpacity: 0.55,
+        fillOpacity: 0.42,
         interactive: false,
       },
     ).addTo(gVeil);
@@ -444,7 +554,7 @@ export function ChileMap({
       });
       if (simBundle.candidates[ci][3] === 1) {
         line.addTo(gCovSel);
-        line.setStyle({ color: hot, weight: 1.2, opacity: 0.4 });
+        line.setStyle({ color: hot, weight: 0.85, opacity: 0.18 });
       } else {
         line.addTo(gCov);
       }
@@ -456,10 +566,17 @@ export function ChileMap({
       if (simBundle.candidates[a][3] !== 1 || simBundle.candidates[b][3] !== 1) continue;
       L.polyline([candLatlng(a), candLatlng(b)], {
         stroke: true,
+        color: night,
+        weight: 6,
+        opacity: 0.78,
+        interactive: false,
+      }).addTo(gConn);
+      L.polyline([candLatlng(a), candLatlng(b)], {
+        stroke: true,
         color: hot,
-        weight: 2.4,
+        weight: 3,
         opacity: 0.95,
-        dashArray: "7 5",
+        dashArray: "10 6",
         className: "dash-flow",
         interactive: false,
       }).addTo(gConn);
@@ -473,9 +590,12 @@ export function ChileMap({
       L.circleMarker([lat, lon], {
         renderer: canvas,
         radius: r + 4,
-        stroke: false,
+        stroke: true,
+        color: signal,
+        weight: 1.1,
+        opacity: 0.72,
         fillColor: signal,
-        fillOpacity: 0.4,
+        fillOpacity: 0.1,
         interactive: false,
       }).addTo(gHalo);
     });
@@ -484,6 +604,7 @@ export function ChileMap({
       bundle: simBundle,
       canvas,
       gVeil,
+      veil,
       gLoc,
       gHalo,
       gCand,
@@ -502,17 +623,11 @@ export function ChileMap({
     const atlas = atlasLayerRef.current;
     if (!map) return;
 
-    const token = ++restrictTokenRef.current;
-
     /* fin de la simulación: restaurar atlas y límites del país */
     if (!simPilot || !simBundle) {
-      map.setMinZoom(4);
-      map.setMaxBounds(OVERVIEW_BOUNDS);
       if (atlas && !map.hasLayer(atlas)) map.addLayer(atlas);
-      window.setTimeout(() => {
-        if (token === restrictTokenRef.current) recompositeOverlay(map);
-      }, 120);
-      return;
+      const timer = window.setTimeout(() => recompositeOverlay(map), 120);
+      return () => window.clearTimeout(timer);
     }
 
     /* ocultar la capa del atlas durante la simulación */
@@ -525,20 +640,21 @@ export function ChileMap({
     const hot = styles.getPropertyValue("--signal-hot").trim() || "#f5f1e2";
     const deep = styles.getPropertyValue("--signal-deep").trim() || "#8b8fd4";
 
-    const { gVeil, gLoc, gHalo, gCand, gRho, gCov, gCovSel, gConn, locs, cands } = data;
+    const { gVeil, veil, gLoc, gHalo, gCand, gRho, gCov, gCovSel, gConn, locs, cands } = data;
     const show = (g: Leaflet.LayerGroup, on: boolean) => {
       if (on) g.addTo(map);
       else map.removeLayer(g);
     };
 
     show(gVeil, true);
-    show(gLoc, true);
-    show(gCand, simStep >= 1);
-    show(gRho, simStep >= 2);
-    show(gCov, simStep >= 2);
-    show(gCovSel, simStep >= 3);
-    show(gConn, simStep >= 3);
-    show(gHalo, simStep >= 3);
+    show(gLoc, simLayers.population);
+    show(gCand, simStep >= 1 && (simStep < 3 || simLayers.network));
+    show(gRho, simStep >= 2 && simLayers.coverage);
+    show(gCov, simStep >= 2 && simStep < 3 && simLayers.coverage);
+    show(gCovSel, simStep >= 3 && simLayers.coverage);
+    show(gConn, simStep >= 3 && simLayers.network);
+    show(gHalo, simStep >= 3 && simLayers.population);
+    veil.setStyle({ fillOpacity: simStep >= 3 ? 0.16 : simStep >= 2 ? 0.46 : 0.34 });
 
     /* paso 3: revelar el estado de cobertura de cada localidad */
     for (const { marker, pop, status, r } of locs) {
@@ -546,13 +662,13 @@ export function ChileMap({
       const reachable = simStep >= 3 && status === 1;
       const unreachable = simStep >= 3 && status === 0;
       if (covered) {
-        marker.setStyle({ fillColor: hot, fillOpacity: 1, color: "#0c0e2a", weight: 1.1, opacity: 0.85 });
-        marker.setRadius(r + 1);
+        marker.setStyle({ fillColor: hot, fillOpacity: 1, color: "#0c0e2a", weight: 1.4, opacity: 0.96 });
+        marker.setRadius(r + 1.5);
         marker.setTooltipContent(`Población cubierta · ${formatNumber(pop)} hab`);
       } else if (reachable) {
         marker.setStyle({
           fillColor: deep,
-          fillOpacity: 0,
+          fillOpacity: 0.08,
           color: deep,
           weight: 1.8,
           opacity: 0.95,
@@ -560,8 +676,8 @@ export function ChileMap({
         marker.setRadius(r);
         marker.setTooltipContent(`Alcanzable · sin antena · ${formatNumber(pop)} hab`);
       } else if (unreachable) {
-        marker.setStyle({ fillColor: "#ffffff", fillOpacity: 0.22, color: "#0c0e2a", weight: 0.8, opacity: 0.5 });
-        marker.setRadius(Math.max(1.6, r * 0.7));
+        marker.setStyle({ fillColor: "#0c0e2a", fillOpacity: 0.5, color: "#ffffff", weight: 0.55, opacity: 0.38 });
+        marker.setRadius(Math.max(1.5, r * 0.58));
         marker.setTooltipContent(`Sin alcance · ${formatNumber(pop)} hab`);
       } else {
         marker.setStyle({ fillColor: hot, fillOpacity: 0.9, color: "#0c0e2a", weight: 1.1, opacity: 0.85 });
@@ -573,32 +689,20 @@ export function ChileMap({
     /* paso 3: resaltar las antenas de la solución */
     for (const { marker, rho, sel } of cands) {
       const on = simStep >= 3 && sel;
-      marker.getElement()?.querySelector(".sim-cand")?.classList.toggle("is-sel", on);
+      const markerElement = marker.getElement();
+      markerElement?.querySelector(".sim-cand")?.classList.toggle("is-sel", on);
+      markerElement?.classList.toggle("is-final-hidden", simStep >= 3 && !sel);
+      marker.setOpacity(simStep >= 3 ? (sel ? 1 : 0) : 1);
       rho.setStyle(
         on
-          ? { opacity: 0.42, dashArray: "", fill: true, fillOpacity: 0.06, fillColor: "#ffffff" }
-          : { opacity: 0.14, dashArray: "3 5", fill: false },
+          ? { opacity: 0.72, weight: 1.4, dashArray: "", fill: true, fillOpacity: 0.075, fillColor: "#ffffff" }
+          : simStep >= 3
+            ? { opacity: 0, fill: false }
+            : { opacity: 0.22, weight: 1, dashArray: "3 5", fill: false },
       );
     }
 
-    /* encuadre: restringir pan/zoom a la ventana de estudio al llegar el vuelo */
-    const [w, s, e, n] = simBundle.bounds;
-    const lb = leafletRef.current!.latLngBounds(
-      [s, w],
-      [n, e],
-    ) as unknown as Leaflet.LatLngBounds & { pad: (n: number) => Leaflet.LatLngBounds };
-    const timer = window.setTimeout(() => {
-      if (token !== restrictTokenRef.current) return;
-      const m = mapRef.current;
-      if (!m) return;
-      m.setMaxBounds(lb.pad(0.12));
-      const z = m.getBoundsZoom(lb);
-      m.setMinZoom(Math.max(7, Math.floor(z) - 1));
-
-      recompositeOverlay(m);
-    }, 2300);
-    return () => window.clearTimeout(timer);
-  }, [simPilot, simBundle, simStep, mapReady]);
+  }, [simPilot, simBundle, simStep, simLayers, mapReady]);
 
   return (
     <div
