@@ -278,3 +278,73 @@ iconografía cartográfica inequívoca.
   nunca se estiman silenciosamente.
 - La migración cambia nodos, pesos, candidatos anclados y métricas; los artefactos
   2017 se conservan hasta que la comparación 2024 sea completa.
+
+## Iteration: recorrido explicativo de la simulación
+
+### Goal
+
+Convertir los resultados del solver en una secuencia de preguntas respondidas
+por el mapa, incluyendo una explicación verificable del alcance radioeléctrico
+y del límite experimental de cinco antenas.
+
+### Scope
+
+- Mantener intactos el solver, sus parámetros y las corridas Censo 2024.
+- Separar población, candidatos, alcance físico, solución conectada y presupuesto
+  en cinco pasos navegables.
+- Exponer radios configurados y seleccionados desde los artefactos de cada piloto.
+- Mostrar la curva exacta de cobertura para `m = 1..5` y su aporte marginal.
+
+### Assumptions
+
+- `k = 5` es el presupuesto máximo común del experimento; no proviene de un
+  modelo de costos ni constituye una recomendación de despliegue.
+- En el paso de alcance se comparan sólo los radios de la solución con su unión
+  LOS para evitar atribuir esa superficie a todas las candidatas.
+
+### Steps
+
+1. Incorporar radios y curva por presupuesto a los bundles web.
+2. Reformular el recorrido como cinco preguntas con navegación anterior/siguiente.
+3. Limpiar el paso de alcance y reservar los enlaces de red para la solución.
+4. Añadir una respuesta visual con cobertura total y aporte marginal por antena.
+5. Revisar los tres pilotos y validar tipos, build y artefactos generados.
+
+### Validation
+
+- Los pasos avanzan y retroceden entre 1 y 5 sin alterar el estado del mapa.
+- Los radios mostrados coinciden con `radius_m` de candidatas y seleccionadas.
+- La curva coincide con `estructura.json` y distingue mesetas de mejora marginal.
+- TypeScript, build estático y generación de bundles aprueban.
+
+### Risks
+
+- La curva explica cobertura poblacional, no costos; el texto debe impedir esa
+  interpretación.
+- Mostrar simultáneamente todos los enlaces candidato-localidad oculta la
+  comparación nominal/LOS, por lo que esos enlaces no aparecen en el paso 3.
+
+## Iteration: alineación del visor con el informe final
+
+### Goal
+
+Usar en el visor oficial exactamente las corridas Censo 2017 citadas por el
+informe, sin mezclar métricas, antenas o capas derivadas de Censo 2024.
+
+### Scope
+
+- Restaurar los artefactos versionados de los tres pilotos del informe.
+- Regenerar LOS, densidad y edificios como capas visuales aditivas.
+- Identificar la simulación como SUBDERE/LCA 2021 con población Censo 2017.
+- Conservar separadas las corridas exploratorias Censo 2024.
+
+### Validation
+
+- Cobertura conectada: 3.752 / 26.136 / 9.399 habitantes.
+- Yumbel seleccionado: cuatro antenas de 30 km y una de 12 km.
+- Bundles, TypeScript y build estático aprueban.
+
+### Risks
+
+- Las cartas sociales pueden citar contexto comunal 2024, pero no deben
+  atribuir esos datos a la demanda utilizada por la simulación oficial.

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "created_utc": "2026-12-13T21:12:19.265517+00:00",
+  "created_utc": "2026-12-14T03:26:00.084133+00:00",
   "derivation": "visualization_only",
   "parameters": {
     "observer_height_m": 30,
@@ -25,36 +25,36 @@
   },
   "artifacts": {
     "buildings.pmtiles": {
-      "bytes": 3113248,
-      "sha256": "130befe4992c59b5c8bc666828f863a363d8809ecabdb6c25e8dc5aab95b2de5"
+      "bytes": 3131316,
+      "sha256": "c29459303578f2e7d088db460259a8514d667de7db6e9bdf5b027bd3655d45dc"
     },
     "ghs_pop.geojson": {
-      "bytes": 429965,
-      "sha256": "e054b663cd2462c35010a499e193aa1035bc177ee855e0e1194cd5e19e644d3d"
+      "bytes": 431785,
+      "sha256": "48e48f4808cd2dca8ccd9bdb2cdc879ae6202b1f496845b7789ec584ef4e1fb2"
     },
     "localities.geojson": {
-      "bytes": 137950,
-      "sha256": "1b92b633c8466011218087615c0f353bf4f8189d87af994ab23a534610812262"
+      "bytes": 388572,
+      "sha256": "a90d13f4fffa674348fa66254a83f0a46d8c232d355906940e8b5530e123717c"
     },
     "nominal_radii.geojson": {
-      "bytes": 168071,
-      "sha256": "69ec530d1a1417af36cba17d3669c08c752e58fc64d1a4fd3d6bd94c51718966"
+      "bytes": 168039,
+      "sha256": "36050c6887754fde66d5f779f86248695fca98630be6b804a68cc5a66e45c1a2"
     },
     "solution_network.geojson": {
-      "bytes": 4207,
-      "sha256": "0ca3ee205b4082da7e1824c7035588f2d1580f4199449a47751598f360cdc369"
+      "bytes": 4864,
+      "sha256": "e04df46f6cb71e759d80199a94c7c2109b52130e400f6c5e35d509ab9f6c3191"
     },
     "viewshed_solution_union.geojson": {
-      "bytes": 548241,
-      "sha256": "f49f7b539ea386e709d8e96be357daeca08a8c24f41286a04b1954044da4f6ad"
+      "bytes": 582836,
+      "sha256": "3120dad2bc5120baef65e6690a66e671e965265f033a94ea35ad2663475808da"
     },
     "viewsheds_individual.geojson": {
-      "bytes": 8344542,
-      "sha256": "4cdadce7fcc47e93ea61229f09937e1ac0f07f36a83c942a51dbda3ca38ddfe6"
+      "bytes": 7609060,
+      "sha256": "8f679309fc3640b18d0c61e843432c3608e571e3a20fdc93af350ed621b0f7da"
     },
     "viewsheds_solution_individual.geojson": {
-      "bytes": 1021805,
-      "sha256": "0cfc0226e770681b033d4d71dc2ee35d06f3d0bdf0ff7d92b6112e9185436dfd"
+      "bytes": 1255842,
+      "sha256": "b0954ab2c172e194846234ab8d0c38a2fc8012910be102bcb9815ed67e904633"
     }
   }
 }

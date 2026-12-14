@@ -351,11 +351,17 @@ export function ChileMap({
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const antennaMarkersRef = useRef<AntennaMarker[]>([]);
+  const simVisibilityRef = useRef({ active: false, step: 0, network: false });
   const onSelectRef = useRef(onSelect);
   const antennaRef = useRef(onAntennaSelect);
   const [mapReady, setMapReady] = useState(false);
   onSelectRef.current = onSelect;
   antennaRef.current = onAntennaSelect;
+  simVisibilityRef.current = {
+    active: Boolean(simBundle),
+    step: simStep,
+    network: simLayers.network,
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -885,6 +891,12 @@ export function ChileMap({
           const element = document.createElement("button");
           element.type = "button";
           element.className = "simulation-antenna-marker";
+          const visibility = simVisibilityRef.current;
+          element.hidden = !(
+            visibility.active &&
+            visibility.step >= 3 &&
+            visibility.network
+          );
           element.setAttribute(
             "aria-label",
             `Inspeccionar antena ${String(feature.properties.antenna_id)}`,
@@ -1029,6 +1041,13 @@ export function ChileMap({
       ["sim-viewshed-union", "sim-viewshed-union-outline"],
       active && simLayers.losCoverage,
     );
+    if (map.getLayer("sim-viewshed-union")) {
+      map.setPaintProperty(
+        "sim-viewshed-union",
+        "fill-opacity",
+        simStep === 2 ? 0.24 : 0.13,
+      );
+    }
     setVisible(
       map,
       ["sim-viewshed-selected", "sim-unique-localities"],
@@ -1037,7 +1056,7 @@ export function ChileMap({
     setVisible(
       map,
       ["sim-coverage-links"],
-      active && simStep === 2 && simLayers.losCoverage,
+      false,
     );
     setVisible(
       map,
@@ -1061,7 +1080,13 @@ export function ChileMap({
     if (map.getLayer("sim-nominal")) {
       map.setFilter(
         "sim-nominal",
-        simStep >= 3 ? ["==", ["get", "selected"], true] : null,
+        simStep >= 2 ? ["==", ["get", "selected"], true] : null,
+      );
+    }
+    if (map.getLayer("sim-candidates")) {
+      map.setFilter(
+        "sim-candidates",
+        simStep === 2 ? ["==", ["get", "selected"], true] : null,
       );
     }
   }, [mapReady, simBundle, simLayers, simStep]);

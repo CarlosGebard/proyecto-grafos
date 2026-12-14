@@ -44,6 +44,14 @@ const STEP_LAYER_DEFAULTS: readonly SimulationLayers[] = [
     buildings: false,
     network: true,
   },
+  {
+    population: true,
+    populationDensity: false,
+    nominalRange: true,
+    losCoverage: true,
+    buildings: false,
+    network: true,
+  },
 ];
 
 export function simulationLayersForStep(step: number): SimulationLayers {

@@ -284,7 +284,7 @@ export function Landing({ onEnterAtlas, onEnterLab }: LandingProps) {
               Datos y fuentes
             </p>
             <p className="mt-2 text-xs leading-relaxed text-white/60">
-              INE, Censo 2024 (población por localidad) · SUBTEL · Fundación País Digital ·
+              SUBDERE, LCA 2021 / Censo 2017 (simulación) · SUBTEL · Fundación País Digital ·
               DEM Copernicus GLO-30. Cada cifra de cobertura se lee de la corrida publicada del piloto.
             </p>
           </div>

@@ -102,6 +102,7 @@ for out_id, src_id in ZONES.items():
     man = json.load(open(d / "manifest.json"))
     graph = json.load(open(d / "graph.json"))
     conn = json.load(open(d / "connectivity.json"))
+    structure = json.load(open(d / "estructura.json"))
     demands = json.load(open(d / "demand_points.geojson"))["features"]
     cands_all = json.load(open(d / "candidates.geojson"))["features"]
     # candidates.geojson trae válidos y excluidos (constraint_status); el
@@ -117,6 +118,40 @@ for out_id, src_id in ZONES.items():
 
     exact_conn = next(r for r in metrics["results"] if r["algorithm"] == "exact_connected")
     selected_ids = set(exact_conn["selected"])
+    configured_ranges_km = sorted({
+        int((f["properties"].get("radius_m") or 0) / 1000)
+        for f in cands
+        if f["properties"].get("radius_m")
+    })
+    selected_ranges_km = sorted({
+        int((f["properties"].get("radius_m") or 0) / 1000)
+        for f in cands
+        if f["properties"]["id"] in selected_ids
+        and f["properties"].get("radius_m")
+    })
+    selected_range_counts = [
+        {
+            "rangeKm": radius,
+            "antennas": sum(
+                1
+                for f in cands
+                if f["properties"]["id"] in selected_ids
+                and int((f["properties"].get("radius_m") or 0) / 1000) == radius
+            ),
+        }
+        for radius in selected_ranges_km
+    ]
+    budget_curve = []
+    previous_population = 0
+    for row in structure.get("curva_por_m", []):
+        population = int(row["poblacion"])
+        budget_curve.append({
+            "antennas": int(row["m"]),
+            "population": population,
+            "coveragePct": float(row["cobertura"]),
+            "marginalPopulation": population - previous_population,
+        })
+        previous_population = population
 
     # demand points: compacto [lon, lat, pop, status]
     status_map = {"covered": 2, "reachable": 1, "unreachable": 0}
@@ -194,7 +229,11 @@ for out_id, src_id in ZONES.items():
             "coverageEdgesCount": cov.get("num_edges"),
             "rejections": rej_count,
             "prcMode": (man.get("prc_constraints") or {}).get("mode"),
+            "configuredRangesKm": configured_ranges_km,
+            "selectedRangesKm": selected_ranges_km,
+            "selectedRangeCounts": selected_range_counts,
         },
+        "budgetCurve": budget_curve,
         "localities": localities,
         "candidates": candidates,
         "connEdges": conn_edges,

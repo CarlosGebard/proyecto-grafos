@@ -245,7 +245,19 @@ export type SimulationBundle = {
     coverageEdgesCount: number | null;
     rejections: number | null;
     prcMode: string | null;
+    configuredRangesKm: number[];
+    selectedRangesKm: number[];
+    selectedRangeCounts: {
+      rangeKm: number;
+      antennas: number;
+    }[];
   };
+  budgetCurve: {
+    antennas: number;
+    population: number;
+    coveragePct: number;
+    marginalPopulation: number;
+  }[];
   /** [lon, lat, población, estado] — estado: 0 sin alcance · 1 alcanzable · 2 cubierta */
   localities: [number, number, number, number][];
   /** [lon, lat, radio_m, seleccionada] */

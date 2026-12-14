@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronLeft,
@@ -11,8 +11,6 @@ import {
   Layers3,
   ListChecks,
   Minus,
-  Pause,
-  Play,
   Plus,
   RotateCcw,
   Route,
@@ -78,22 +76,28 @@ const LAYER_CONTROLS: readonly {
 
 const STEP_TITLES = [
   {
-    title: "Localidades y población",
-    copy: "Cada punto es una localidad rural del piloto; su tamaño muestra cuánta población se busca cubrir.",
+    title: "¿Dónde vive la población que buscamos cubrir?",
+    copy: "Cada punto es una localidad rural del piloto y su tamaño representa la población censada.",
   },
   {
-    title: "Posiciones candidatas",
-    copy: "El criterio territorial propone sitios: anclas en localidades, intersecciones de cobertura y sitios altos del DEM, filtrados por pendiente y separación.",
+    title: "¿Dónde podrían instalarse las antenas?",
+    copy: "El criterio territorial propone anclas, intersecciones de cobertura y sitios altos; luego elimina ubicaciones incompatibles.",
   },
   {
-    title: "Cobertura y línea de vista",
-    copy: "Cada trazo es un par candidato–localidad alcanzable por distancia y línea de vista sobre el relieve real (Copernicus GLO-30).",
+    title: "¿Hasta dónde llega realmente una antena?",
+    copy: "Para las antenas de la solución, el anillo discontinuo muestra el radio nominal y la superficie verde lo que permanece visible después de considerar el relieve.",
   },
   {
-    title: "Solución conectada",
-    copy: "Quedan sólo las k antenas elegidas y sus enlaces. Los puntos luminosos muestran población cubierta; los anillos huecos, población alcanzable sin antena; los puntos atenuados quedan fuera de alcance.",
+    title: "¿Qué combinación cubre más sin desconectar la red?",
+    copy: "El mapa responde con las antenas elegidas, sus radios nominales, la cobertura LOS y los enlaces mínimos que las mantienen conectadas.",
+  },
+  {
+    title: "¿Por qué se fijó un máximo de cinco antenas?",
+    copy: "Cinco es el presupuesto experimental común, no una cantidad calculada. La curva muestra cuánta población adicional aporta permitir de una a cinco antenas.",
   },
 ] as const;
+
+const MAX_STEP = STEP_TITLES.length - 1;
 
 export function SimulationView({
   pilot,
@@ -108,48 +112,32 @@ export function SimulationView({
   antennaInspection,
 }: SimulationViewProps) {
   const [step, setStep] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const [showRestrictions, setShowRestrictions] = useState(false);
-  const playTimer = useRef<number | null>(null);
 
   /* notificar al mapa el paso actual */
   useEffect(() => {
     onStepChange(step);
   }, [step, onStepChange]);
 
-  /* reproducción paso a paso */
-  useEffect(() => {
-    if (!playing) {
-      if (playTimer.current) window.clearInterval(playTimer.current);
-      playTimer.current = null;
-      return;
-    }
-    playTimer.current = window.setInterval(() => {
-      setStep((s) => {
-        if (s >= 3) {
-          setPlaying(false);
-          return 3;
-        }
-        return s + 1;
-      });
-    }, 2600);
-    return () => {
-      if (playTimer.current) window.clearInterval(playTimer.current);
-      playTimer.current = null;
-    };
-  }, [playing]);
-
   const reset = () => {
     setStep(0);
-    setPlaying(false);
     setShowRestrictions(false);
     onLayerVisibilityChange(simulationLayersForStep(0));
   };
-  const next = () => setStep((s) => Math.min(3, s + 1));
+  const next = () => setStep((s) => Math.min(MAX_STEP, s + 1));
   const prev = () => setStep((s) => Math.max(0, s - 1));
 
   const m = bundle.metrics;
   const showSolution = step >= 3;
+  const showBudgetCurve = step === MAX_STEP;
+  const curve = bundle.budgetCurve;
+  const finalCurvePoint = curve[curve.length - 1];
+  const minimumAtFinal = finalCurvePoint
+    ? curve.find((point) => point.population === finalCurvePoint.population)?.antennas
+    : null;
+  const selectedRangeLabel = m.selectedRangeCounts
+    .map(({ antennas, rangeKm }) => `${antennas} × ${rangeKm} km`)
+    .join(" · ");
   const zoomLabel = mapSettled ? (zoomApi.current?.label() ?? "NIVEL 1 DE 1") : "ENCUADRANDO ZONA";
   const canZoomOut = mapSettled && (zoomApi.current?.canZoomOut() ?? false);
   const canZoomIn = mapSettled && (zoomApi.current?.canZoomIn() ?? false);
@@ -204,33 +192,10 @@ export function SimulationView({
           {pilot.name}
         </h2>
         <p className="mb-3 text-xs text-white/55">
-          {pilot.subtitle} · Censo 2024 · motor exacto
+          {pilot.subtitle} · SUBDERE / Censo 2017 · motor exacto
         </p>
 
         <div className="grid grid-cols-2 gap-2">
-          <Button
-            variant={playing ? "secondary" : "default"}
-            size="sm"
-            disabled={!mapSettled}
-            onClick={() => {
-              if (step >= 3 && !playing) setStep(0);
-              setPlaying((p) => !p);
-            }}
-            className={`col-span-2 map-focus ${playing ? "bg-white/15 text-white hover:bg-white/25" : "bg-signal text-night hover:bg-signal-hot"}`}
-            aria-pressed={playing}
-          >
-            {!mapSettled ? (
-              "Encuadrando zona…"
-            ) : playing ? (
-              <>
-                <Pause className="h-3.5 w-3.5" aria-hidden /> Pausar visualización
-              </>
-            ) : (
-              <>
-                <Play className="h-3.5 w-3.5" aria-hidden /> Iniciar visualización
-              </>
-            )}
-          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -245,7 +210,7 @@ export function SimulationView({
             variant="outline"
             size="sm"
             onClick={next}
-            disabled={!mapSettled || step === 3}
+            disabled={!mapSettled || step === MAX_STEP}
             aria-label="Paso siguiente"
             className="map-focus border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
           >
@@ -353,7 +318,13 @@ export function SimulationView({
             className="text-[10px] tracking-[0.2em] text-white/45"
             style={{ fontFamily: "var(--font-carto)" }}
           >
-            PASO {step + 1} DE 4
+            PASO {step + 1} DE {STEP_TITLES.length}
+          </p>
+          <p
+            className="mt-2 text-[9px] tracking-[0.18em] text-signal"
+            style={{ fontFamily: "var(--font-carto)" }}
+          >
+            PREGUNTA
           </p>
           <p className="mt-1 text-sm font-medium text-white/90">
             {STEP_TITLES[step].title}
@@ -361,6 +332,24 @@ export function SimulationView({
           <p className="mt-1 text-xs leading-relaxed text-white/55">
             {STEP_TITLES[step].copy}
           </p>
+          {step === 2 && (
+            <div className="mt-3 border-l-2 border-signal/60 pl-2">
+              <p className="text-[11px] leading-relaxed text-white/75">
+                Radios configurados: {m.configuredRangesKm.map((radius) => `${radius} km`).join(" · ")}. La solución usa {selectedRangeLabel}.
+              </p>
+              <div className="mt-2 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 text-[9px] text-white/45" aria-label="Comparación entre alcance nominal y cobertura efectiva">
+                <span>Nominal</span>
+                <span className="relative h-2 border-x border-dashed border-white/65">
+                  <span className="absolute inset-x-0 top-1 border-t border-dashed border-white/65" />
+                </span>
+                <span>LOS real</span>
+                <span className="h-2 bg-[repeating-linear-gradient(90deg,rgba(16,185,129,.85)_0_18%,transparent_18%_24%)]" />
+              </div>
+              <p className="mt-1 text-[9px] leading-relaxed text-white/40">
+                El relieve fragmenta el alcance; por eso LOS no equivale a un círculo menor.
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -404,7 +393,7 @@ export function SimulationView({
           {showCandidateLegend && (
             <li className="flex items-center gap-2 text-xs text-white/75">
               <span className="inline-block h-2.5 w-3.5 [clip-path:polygon(50%_0,100%_100%,0_100%)] bg-white/50" />
-              Antena candidata (criterio territorial)
+              {step === 2 ? "Antena seleccionada para comparar" : "Antena candidata (criterio territorial)"}
             </li>
           )}
           {showNetworkLegend && (
@@ -470,7 +459,46 @@ export function SimulationView({
             >
               MOTOR EXACTO · EXACT_CONNECTED
             </p>
-            {antennaInspection && (
+            {showBudgetCurve && curve.length > 0 && (
+              <section className="mt-3 border-y border-white/10 py-3" aria-label="Cobertura según presupuesto de antenas">
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <p className="text-[9px] tracking-[0.16em] text-signal">
+                      RESPUESTA VISUAL
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-white/75">
+                      Cobertura óptima al permitir hasta cada cantidad de antenas.
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-[10px] text-white/45">presupuesto k</p>
+                </div>
+                <ol className="mt-3 space-y-2">
+                  {curve.map((point) => (
+                    <li key={point.antennas} className="grid grid-cols-[18px_1fr_auto] items-center gap-2">
+                      <span className="text-[10px] text-white/55">{point.antennas}</span>
+                      <span className="relative h-2 overflow-hidden bg-white/8">
+                        <span
+                          className="absolute inset-y-0 left-0 bg-emerald-400/75"
+                          style={{ width: `${Math.max(2, point.coveragePct)}%` }}
+                        />
+                      </span>
+                      <span className="min-w-[88px] text-right text-[10px] text-white/75">
+                        {formatNumber(point.population)}
+                        <span className="ml-1 text-white/35">
+                          (+{formatNumber(point.marginalPopulation)})
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-3 border-l-2 border-emerald-400/60 pl-2 text-[11px] leading-relaxed text-white/80">
+                  {minimumAtFinal != null && minimumAtFinal < m.k
+                    ? `Con ${minimumAtFinal} antenas ya se alcanza la misma cobertura máxima; las antenas posteriores no agregan población en este piloto.`
+                    : `La quinta antena agrega ${formatNumber(finalCurvePoint?.marginalPopulation ?? 0)} habitantes. k = 5 sigue siendo el límite del escenario, no una recomendación de costo.`}
+                </p>
+              </section>
+            )}
+            {!showBudgetCurve && antennaInspection && (
               <div className="mt-3 rounded border border-rose-300/25 bg-rose-400/10 p-3">
                 <p className="text-[10px] tracking-[0.15em] text-rose-200">
                   ANTENA SELECCIONADA
@@ -517,6 +545,9 @@ export function SimulationView({
                 <dt className="text-white/45">Antenas</dt>
                 <dd className="mt-0.5 text-sm text-white/85">
                   {m.k} de {m.numCandidates} candidatas
+                </dd>
+                <dd className="mt-0.5 text-[10px] text-white/45">
+                  Radios: {selectedRangeLabel}
                 </dd>
               </div>
               <div>
