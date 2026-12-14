@@ -1,6 +1,7 @@
 # Piloto rural de Paine/Buin; no toda la Región Metropolitana.
 # Si se dispone de ALOS local, sustituir por dem = "ruta/al/DEM.jp2".
 region = "metropolitana"
+population_source = "ine_censo_2024"
 bbox = [-70.95, -33.85, -70.75, -33.65]
 dem_source = "copernicus"
 hypsometric_palette = "arid"

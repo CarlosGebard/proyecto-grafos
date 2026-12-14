@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "maplibre-gl/dist/maplibre-gl.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -202,6 +203,41 @@
 .map-focus:focus-visible {
   outline: 2px solid var(--signal);
   outline-offset: 3px;
+}
+
+.simulation-antenna-marker {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 2px solid rgb(255 228 230 / 92%);
+  border-radius: 0;
+  color: #fff1f2;
+  background: rgb(190 18 60 / 96%);
+  box-shadow: 0 4px 14px rgb(15 23 42 / 55%);
+  cursor: pointer;
+  transform: translateY(-2px);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.simulation-antenna-marker:hover,
+.simulation-antenna-marker:focus-visible,
+.simulation-antenna-marker.is-selected {
+  border-color: #ffffff;
+  background: #e11d48;
+  transform: translateY(-4px) scale(1.06);
+}
+
+.simulation-antenna-marker:focus-visible {
+  outline: 2px solid #fef3c7;
+  outline-offset: 3px;
+}
+
+.simulation-antenna-marker[hidden] {
+  display: none;
 }
 
 /* scrollbar delgado para la carta lateral */

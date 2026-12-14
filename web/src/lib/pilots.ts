@@ -3,7 +3,7 @@
  * territorial mediante grafos (repositorio proyecto-grafos, rama web-rework).
  *
  * El contenido de las cartas se investigó sobre fuentes públicas
- * verificables (noviembre de 2026): INE Censo 2017, BCN Reportes Comunales,
+ * verificables (diciembre de 2026): INE Censo 2024, BCN Reportes Comunales,
  * PLADECO/PMC municipales, Archivo Histórico de Concepción, Consejo de
  * Monumentos Nacionales, SUBTEL, Fundación País Digital (Hogares Conectados
  * 2026, con Casen 2024) y prensa regional citada en cada carta. Las cifras
@@ -49,7 +49,7 @@ export const PILOTS: Pilot[] = [
     focusZoom: 10.5,
     labelSide: "arriba",
     kicker: "Comuna histórica de la frontera del Biobío",
-    lead: "435 localidades rurales con 30.923 habitantes en una ventana de 50 km. Capital provincial del peregrinaje: cada 20 de enero y 20 de marzo el santuario de San Sebastián concentra cerca de un millón de visitas en dos días.",
+    lead: "217 localidades rurales con 36.481 habitantes censados en una ventana de 50 km. Capital provincial del peregrinaje: cada 20 de enero y 20 de marzo el santuario de San Sebastián concentra cerca de un millón de visitas en dos días.",
     sections: [
       {
         title: "Historia y acceso a la conectividad",
@@ -61,14 +61,14 @@ export const PILOTS: Pilot[] = [
       {
         title: "Quién habita la zona",
         paragraphs: [
-          "21.198 habitantes según el Censo 2017 (INE); por distritos censales, cerca de la mitad vive fuera de la ciudad, en localidades rurales dispersas de secano (Choihue, Rere, Lucay, Tomeco, San Cristóbal). Es una comuna de pequeña agricultura y comercio asociado al santuario, con envejecimiento pronunciado: el 22,8 % tenía 60 años o más en 2017.",
+          "Yumbel registra 23.170 habitantes en el Censo 2024; 10.145 viven en áreas rurales (43,8 %). La población se distribuye en localidades de secano como Choihue, Rere, Lucay, Tomeco y San Cristóbal, junto a una economía de pequeña agricultura y comercio asociado al santuario.",
           "Ese perfil coincide con el retrato nacional del hogar aún desconectado que mide Fundación País Digital (Hogares Conectados 2026, con Casen 2024 y la encuesta de SUBTEL): segmento socioeconómico E, educación básica incompleta, jefes de hogar obreros no calificados — y 47,3 % de esos hogares es rural.",
         ],
       },
       {
         title: "Situación actual",
         paragraphs: [
-          "Es el piloto más exigente de los tres: la simulación con umbral t = 5.000 habitantes por antena, clases de potencia y screening del PRC deja sin alcance a la mayor parte de la población de la ventana con k = 5 antenas. No es un defecto del algoritmo: es el reflejo de que 5 sitios no alcanzan para 435 localidades dispersas — la instancia muestra por qué este tipo de decisión importa.",
+          "Es el piloto más exigente de los tres: la simulación con umbral t = 5.000 habitantes, clases de potencia y screening del PRC deja sin alcance a buena parte de la población de la ventana con k = 5 antenas. No es un defecto del algoritmo: cinco sitios no bastan para 217 localidades dispersas. La instancia muestra por qué este tipo de decisión importa.",
           "La red de salud referencia es el Hospital de Laja (inaugurado 2015), diseñado para ~30.000 usuarios de Laja, San Rosendo y Yumbel: telemedicina para las postas rurales depende críticamente de enlaces estables que hoy no llegan parejo.",
         ],
       },
@@ -90,8 +90,8 @@ export const PILOTS: Pilot[] = [
         url: "https://www.monumentos.gob.cl/monumentos/monumentos-historicos/iglesia-de-guayacan",
       },
       {
-        text: "INE — Censo 2017, comuna de Yumbel (21.198 hab.)",
-        url: "https://www.ine.gob.cl/estadisticas/sociales/demografia-y-vitales/censos-de-poblacion-y-vivienda",
+        text: "INE - Censo 2024, comuna de Yumbel (23.170 hab.)",
+        url: "https://censo2024.ine.gob.cl/resultados/",
       },
       {
         text: "Fundación País Digital — Hogares Conectados 2026 (Casen 2024 + Subtel)",
@@ -107,7 +107,7 @@ export const PILOTS: Pilot[] = [
     focusZoom: 12,
     labelSide: "abajo",
     kicker: "Territorio entre ríos, industria y turismo de naturaleza",
-    lead: "82 localidades con 5.234 habitantes junto a la confluencia de los ríos Biobío y Laja. Territorio pequeño y denso en historia: ferrocarril en 1871, celulosa en 1954 y los Saltos del Laja como destino turístico regional.",
+    lead: "39 localidades rurales con 6.633 habitantes censados junto a la confluencia de los ríos Biobío y Laja. Territorio pequeño y denso en historia: ferrocarril en 1871, celulosa en 1954 y los Saltos del Laja como destino turístico regional.",
     sections: [
       {
         title: "Historia y acceso a la conectividad",
@@ -119,7 +119,7 @@ export const PILOTS: Pilot[] = [
       {
         title: "Quién habita la zona",
         paragraphs: [
-          "22.389 habitantes (Censo 2017), con un 27,5 % rural. El empleo se reparte en servicios (75 %), industria (16 %) y sector primario (9 %): forestal, hortalizas, frutos silvestres, leche y ganadería. El Hospital de Laja (2015) referencia a Laja, San Rosendo y Yumbel — ~30.000 usuarios para una sola red de salud rural.",
+          "Laja registra 23.706 habitantes en el Censo 2024; 8.323 viven en áreas rurales (35,1 %). El empleo se reparte entre servicios, industria y actividades forestales y agropecuarias. El Hospital de Laja (2015) referencia a Laja, San Rosendo y Yumbel, una red de salud que atiende un territorio rural amplio.",
           "Es el segmento exacto donde el país todavía tiene brecha: hogares de segmento E con educación básica incompleta concentran la desconexión nacional (Hogares Conectados 2026).",
         ],
       },
@@ -127,7 +127,7 @@ export const PILOTS: Pilot[] = [
         title: "Situación actual",
         paragraphs: [
           "Los Saltos del Laja son Zona de Interés Turístico (ZOIT) desde 2012, pero la temporada 2026 golpeó duro: los incendios forestales de febrero dejaron la ocupación de cabañas y restaurantes un 55 % abajo, y el sistema frontal de julio redujo las visitas hasta un 90 %. Un destino que vive del flujo de visitantes necesita comunicaciones para promocionarse, recibir reservas y coordinar emergencias.",
-          "La simulación en esta ventana (82 localidades, 40 sitios candidatos del criterio territorial) selecciona k = 5 antenas y logra la cobertura conectada de la mayoría de la población de la ventana con la red en un solo componente.",
+          "La simulación en esta ventana (39 localidades y 40 sitios candidatos del criterio territorial) selecciona k = 5 antenas. Cubre 4.156 de 6.633 habitantes y mantiene la red en un solo componente.",
         ],
       },
       {
@@ -152,8 +152,8 @@ export const PILOTS: Pilot[] = [
         url: "https://www.tvu.cl/prensa/2026/02/28/ocupacion-en-cabanas-y-restaurantes-en-salto-del-laja-bajo-55-como-efecto-de-incendios-forestales.html",
       },
       {
-        text: "INE — Censo 2017, comuna de Laja (22.389 hab.)",
-        url: "https://www.ine.gob.cl/estadisticas/sociales/demografia-y-vitales/censos-de-poblacion-y-vivienda",
+        text: "INE - Censo 2024, comuna de Laja (23.706 hab.)",
+        url: "https://censo2024.ine.gob.cl/resultados/",
       },
     ],
   },
@@ -165,7 +165,7 @@ export const PILOTS: Pilot[] = [
     focusZoom: 12,
     labelSide: "arriba",
     kicker: "Cuenca de Angostura: periurbanización sobre suelo agrícola",
-    lead: "310 localidades rurales con 28.337 habitantes a menos de 45 km de Santiago. La región más conectada del país tiene igual comunidades rurales dispersas que dependen del celular: aquí viven 26 de cada 28 mil habitantes cubiertos por la mejor corrida de los pilotos.",
+    lead: "47 localidades rurales con 30.902 habitantes censados a menos de 45 km de Santiago. Incluso la región más conectada del país contiene comunidades rurales dispersas que dependen de enlaces móviles.",
     sections: [
       {
         title: "Historia y acceso a la conectividad",
@@ -184,7 +184,7 @@ export const PILOTS: Pilot[] = [
       {
         title: "Situación actual",
         paragraphs: [
-          "Es el mejor escenario de los tres pilotos: valle abierto con buena inter-visibilidad y localidades rurales relativamente cercanas entre sí. La simulación cubre 26.136 de 28.337 habitantes (92,2 %) con k = 5 antenas conectadas — la corrida muestra que con criterio territorial (y sin antenas sobre agua: la Laguna de Aculeo queda fuera del criterio), cinco sitios bien puestos alcanzan a casi toda la población rural de la ventana.",
+          "Es el mejor escenario de los tres pilotos: valle abierto con buena inter-visibilidad y localidades rurales relativamente cercanas. La simulación cubre 28.736 de 30.902 habitantes (93,0 %) con k = 5 antenas conectadas. Con criterio territorial y exclusión de sitios sobre agua, cinco ubicaciones alcanzan a casi toda la población rural de la ventana.",
           "El contraste regional importa: en la RM las conexiones fijas de internet son abrumadoramente urbanas — a nivel nacional, el 95,1 % de las conexiones fijas está en zonas urbanas y sólo el 4,9 % en rurales (SUBTEL, junio 2026).",
         ],
       },

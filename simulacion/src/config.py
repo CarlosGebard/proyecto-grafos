@@ -44,6 +44,7 @@ class PipelineConfig:
     dem: str | None = None
     dem_label: str | None = None
     population: str | None = None
+    population_source: str = "subdere_2017"
     population_field: str = "HABITANTES"
     id_field: str = "ID"
     layer: str | None = None
@@ -111,6 +112,8 @@ class PipelineConfig:
             )
         if self.dem_source not in {"alos", "copernicus"}:
             raise ValueError("dem_source debe ser alos o copernicus")
+        if self.population_source not in {"subdere_2017", "ine_censo_2024"}:
+            raise ValueError("population_source debe ser subdere_2017 o ine_censo_2024")
         if self.hypsometric_palette not in PALETTES:
             raise ValueError(
                 f"hypsometric_palette debe ser una de {sorted(PALETTES)}; "

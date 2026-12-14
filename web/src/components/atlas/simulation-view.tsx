@@ -6,6 +6,8 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDot,
+  Building2,
+  Grid2X2,
   Layers3,
   ListChecks,
   Minus,
@@ -14,6 +16,7 @@ import {
   Plus,
   RotateCcw,
   Route,
+  RadioTower,
   Scan,
   X,
 } from "lucide-react";
@@ -24,7 +27,10 @@ import {
   type Pilot,
   type SimulationBundle,
 } from "@/lib/pilots";
-import type { MapZoomApi } from "@/components/atlas/chile-map";
+import type {
+  AntennaInspection,
+  MapZoomApi,
+} from "@/components/atlas/chile-map";
 import {
   simulationLayersForStep,
   type SimulationLayerKey,
@@ -37,7 +43,7 @@ type SimulationViewProps = {
   onExit: () => void;
   /** notifica al mapa el paso actual de la secuencia */
   onStepChange: (step: number) => void;
-  /** API de zoom del mapa Leaflet real */
+  /** API de zoom del mapa MapLibre real */
   zoomApi: { current: MapZoomApi };
   /** nivel de zoom actual del mapa (para la lectura del panel) */
   zoomLevel: number | null;
@@ -46,6 +52,7 @@ type SimulationViewProps = {
   /** capas analíticas visibles sobre el mapa */
   layerVisibility: SimulationLayers;
   onLayerVisibilityChange: (layers: SimulationLayers) => void;
+  antennaInspection: AntennaInspection;
 };
 
 const LAYER_CONTROLS: readonly {
@@ -53,10 +60,20 @@ const LAYER_CONTROLS: readonly {
   label: string;
   icon: typeof CircleDot;
   availableFrom: number;
+  description?: string;
 }[] = [
   { key: "population", label: "Población", icon: CircleDot, availableFrom: 0 },
-  { key: "coverage", label: "Cobertura", icon: Scan, availableFrom: 2 },
-  { key: "network", label: "Red", icon: Route, availableFrom: 3 },
+  {
+    key: "populationDensity",
+    label: "Densidad 100 m",
+    icon: Grid2X2,
+    availableFrom: 0,
+    description: "Celdas GHS-POP con población, recortadas a la ventana piloto",
+  },
+  { key: "nominalRange", label: "Alcance nominal", icon: Scan, availableFrom: 1 },
+  { key: "losCoverage", label: "Cobertura LOS", icon: Scan, availableFrom: 2 },
+  { key: "buildings", label: "Edificaciones", icon: Building2, availableFrom: 2 },
+  { key: "network", label: "Antenas y red", icon: RadioTower, availableFrom: 3 },
 ];
 
 const STEP_TITLES = [
@@ -88,6 +105,7 @@ export function SimulationView({
   mapSettled,
   layerVisibility,
   onLayerVisibilityChange,
+  antennaInspection,
 }: SimulationViewProps) {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -140,10 +158,14 @@ export function SimulationView({
     ({ key }) => layerVisibility[key] !== defaultLayers[key],
   );
   const showCandidateLegend = step >= 1 && !showSolution;
-  const showCoverageLegend = step >= 2 && layerVisibility.coverage;
+  const showCoverageLegend = step >= 2 && layerVisibility.losCoverage;
   const showNetworkLegend = showSolution && layerVisibility.network;
   const hasVisibleLegend =
     layerVisibility.population ||
+    layerVisibility.populationDensity ||
+    layerVisibility.nominalRange ||
+    layerVisibility.losCoverage ||
+    layerVisibility.buildings ||
     showCandidateLegend ||
     showCoverageLegend ||
     showNetworkLegend;
@@ -166,7 +188,7 @@ export function SimulationView({
       aria-label={`Simulación del piloto ${pilot.name}`}
     >
       {/* ── columna izquierda: control, restricciones y leyenda ── */}
-      <div className="pointer-events-none absolute bottom-4 left-4 right-4 top-16 flex w-auto flex-col gap-3 sm:inset-y-4 sm:right-auto sm:top-4 sm:w-[min(92vw,320px)]">
+      <div className="thin-scroll pointer-events-none absolute left-4 right-4 top-16 flex max-h-[40dvh] w-auto flex-col gap-3 overflow-y-auto sm:inset-y-4 sm:right-auto sm:max-h-none sm:w-[min(92vw,320px)] sm:overflow-visible">
         {/* panel de control */}
         <div className="pointer-events-auto shrink-0 rounded-lg border border-white/10 bg-night-2/90 p-4 backdrop-blur-sm">
         <p
@@ -182,7 +204,7 @@ export function SimulationView({
           {pilot.name}
         </h2>
         <p className="mb-3 text-xs text-white/55">
-          {pilot.subtitle} · motor exacto
+          {pilot.subtitle} · Censo 2024 · motor exacto
         </p>
 
         <div className="grid grid-cols-2 gap-2">
@@ -296,28 +318,31 @@ export function SimulationView({
                 Restaurar
               </button>
             </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {LAYER_CONTROLS.map(({ key, label, icon: Icon, availableFrom }) => {
-                const available = mapSettled && step >= availableFrom;
-                const active = available && layerVisibility[key];
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => toggleLayer(key)}
-                    disabled={!available}
-                    aria-pressed={active}
-                    className={`map-focus flex min-w-0 items-center justify-center gap-1 rounded border px-1.5 py-2 text-[10px] transition-[background-color,border-color,color,transform] active:translate-y-px ${
-                      active
-                        ? "border-signal/60 bg-signal/15 text-signal-hot"
-                        : "border-white/15 bg-white/[0.03] text-white/55 hover:border-white/30 hover:bg-white/[0.07] hover:text-white"
-                    } disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-transparent disabled:text-white/20`}
-                  >
-                    <Icon className="h-3 w-3 shrink-0" aria-hidden />
-                    <span className="truncate">{label}</span>
-                  </button>
-                );
-              })}
+            <div className="grid grid-cols-2 gap-1.5">
+              {LAYER_CONTROLS.map(
+                ({ key, label, icon: Icon, availableFrom, description }) => {
+                  const available = mapSettled && step >= availableFrom;
+                  const active = available && layerVisibility[key];
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => toggleLayer(key)}
+                      disabled={!available}
+                      aria-pressed={active}
+                      title={description}
+                      className={`map-focus flex min-w-0 items-center justify-center gap-1 rounded border px-1.5 py-2 text-[10px] transition-[background-color,border-color,color,transform] active:translate-y-px ${
+                        active
+                          ? "border-signal/60 bg-signal/15 text-signal-hot"
+                          : "border-white/15 bg-white/[0.03] text-white/55 hover:border-white/30 hover:bg-white/[0.07] hover:text-white"
+                      } disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-transparent disabled:text-white/20`}
+                    >
+                      <Icon className="h-3 w-3 shrink-0" aria-hidden />
+                      <span className="truncate">{label}</span>
+                    </button>
+                  );
+                },
+              )}
             </div>
           </div>
         </div>
@@ -370,6 +395,12 @@ export function SimulationView({
               </li>
             </>
           )}
+          {layerVisibility.populationDensity && (
+            <li className="flex items-center gap-2 text-xs text-white/75">
+              <span className="inline-block h-2.5 w-3.5 border border-amber-200/40 bg-amber-400/60" />
+              Densidad GHS-POP 100 m · recorte de la ventana piloto
+            </li>
+          )}
           {showCandidateLegend && (
             <li className="flex items-center gap-2 text-xs text-white/75">
               <span className="inline-block h-2.5 w-3.5 [clip-path:polygon(50%_0,100%_100%,0_100%)] bg-white/50" />
@@ -379,7 +410,9 @@ export function SimulationView({
           {showNetworkLegend && (
             <>
               <li className="flex items-center gap-2 text-xs text-white/75">
-                <span className="inline-block h-2.5 w-2.5 rounded-full bg-signal-hot shadow-[0_0_8px_2px_var(--signal)]" />
+                <span className="flex h-5 w-5 items-center justify-center border border-rose-200 bg-rose-700 text-rose-50">
+                  <RadioTower className="h-3.5 w-3.5" aria-hidden />
+                </span>
                 Antena de la solución (k = {m.k})
               </li>
               <li className="flex items-center gap-2 text-xs text-white/75">
@@ -400,7 +433,13 @@ export function SimulationView({
                 <span className="absolute inset-0 rounded-full border border-signal/70" />
                 <span className="absolute inset-0 scale-150 rounded-full border border-signal/30" />
               </span>
-              Alcance nominal ρ(a) con LOS
+              Cobertura efectiva con línea de vista
+            </li>
+          )}
+          {layerVisibility.nominalRange && (
+            <li className="flex items-center gap-2 text-xs text-white/75">
+              <span className="inline-block h-3 w-3 rounded-full border border-dashed border-white/70" />
+              Alcance nominal ρ(a), sin relieve
             </li>
           )}
           {!hasVisibleLegend && (
@@ -421,7 +460,7 @@ export function SimulationView({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={{ duration: 0.4, ease: "easeOut" }}
-            className="thin-scroll pointer-events-auto absolute bottom-4 left-4 right-4 max-h-[38dvh] w-auto overflow-y-auto rounded-lg border border-white/10 bg-night-2/95 p-4 backdrop-blur-sm sm:bottom-auto sm:left-auto sm:right-4 sm:top-16 sm:max-h-none sm:w-[min(92vw,300px)]"
+            className="thin-scroll pointer-events-auto absolute bottom-4 left-4 right-4 max-h-[25dvh] w-auto overflow-y-auto rounded-lg border border-white/10 bg-night-2/95 p-4 backdrop-blur-sm sm:bottom-auto sm:left-auto sm:right-4 sm:top-16 sm:max-h-none sm:w-[min(92vw,300px)]"
             role="status"
             aria-label="Resultados del motor exacto"
           >
@@ -431,6 +470,36 @@ export function SimulationView({
             >
               MOTOR EXACTO · EXACT_CONNECTED
             </p>
+            {antennaInspection && (
+              <div className="mt-3 rounded border border-rose-300/25 bg-rose-400/10 p-3">
+                <p className="text-[10px] tracking-[0.15em] text-rose-200">
+                  ANTENA SELECCIONADA
+                </p>
+                <p className="mt-1 truncate text-xs font-medium text-white">
+                  {antennaInspection.id}
+                </p>
+                <dl className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+                  <div>
+                    <dt className="text-white/45">Población servida</dt>
+                    <dd className="text-white/90">
+                      {formatNumber(antennaInspection.population)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-white/45">Aporte único</dt>
+                    <dd className="text-white/90">
+                      {formatNumber(antennaInspection.uniquePopulation)}
+                    </dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-white/45">Enlaces conectados</dt>
+                    <dd className="text-white/90">
+                      {antennaInspection.connectedLinks}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            )}
             <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
               <div>
                 <dt className="text-white/45">Población cubierta</dt>

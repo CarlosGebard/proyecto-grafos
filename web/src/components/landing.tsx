@@ -171,7 +171,7 @@ export function Landing({ onEnterAtlas, onEnterLab }: LandingProps) {
               </Button>
             </div>
             <p className="mt-12 text-[11px] uppercase tracking-[0.22em] text-white/50" style={{ fontFamily: "var(--font-carto)" }}>
-              Fuentes: Fundación País Digital · Subtel · Censo 2017 (INE) · DEM Copernicus GLO-30
+              Fuentes: Fundación País Digital · Subtel · Censo 2024 (INE) · DEM Copernicus GLO-30
             </p>
           </div>
         </section>
@@ -194,7 +194,7 @@ export function Landing({ onEnterAtlas, onEnterLab }: LandingProps) {
                   tormenta basta para borrar la única conexión disponible.
                 </p>
                 <p>
-                  No es un problema de proporciones sino de consecuencias: para las 435 localidades dispersas de la
+                  No es un problema de proporciones sino de consecuencias: para las 217 localidades dispersas de la
                   ventana de Yumbel o las postas de secano alrededor de Laja, no tener banda ancha significa
                   trasladarse horas por una consulta médica de rutina, preparar tareas con cuadernos impresos y
                   renunciar a vender su trabajo más allá del pueblo.
@@ -284,7 +284,7 @@ export function Landing({ onEnterAtlas, onEnterLab }: LandingProps) {
               Datos y fuentes
             </p>
             <p className="mt-2 text-xs leading-relaxed text-white/60">
-              SUBDERE (población por localidad) · INE, Censo 2017 · SUBTEL · Fundación País Digital ·
+              INE, Censo 2024 (población por localidad) · SUBTEL · Fundación País Digital ·
               DEM Copernicus GLO-30. Cada cifra de cobertura se lee de la corrida publicada del piloto.
             </p>
           </div>

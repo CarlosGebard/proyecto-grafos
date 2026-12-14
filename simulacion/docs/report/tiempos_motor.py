@@ -81,8 +81,8 @@ def medir(salida: Path, repeticiones: int) -> dict:
             inicio, cpu = perf_counter(), process_time()
             solucion = correr()
             parejas.append((perf_counter() - inicio, process_time() - cpu))
-        registro = por_algoritmo[esperado[nombre]]
-        if (
+        registro = por_algoritmo.get(esperado[nombre])
+        if registro is not None and (
             solucion.population_covered != registro["population_covered"]
             or solucion.evaluations != registro["evaluations"]
         ):
@@ -102,7 +102,9 @@ def medir(salida: Path, repeticiones: int) -> dict:
             "us_por_evaluacion": round(
                 1e6 * statistics.median(muros) / solucion.evaluations, 3
             ),
-            "registrado_en_corrida_s": registro["runtime_seconds"],
+            "registrado_en_corrida_s": (
+                registro["runtime_seconds"] if registro is not None else None
+            ),
         }
 
     return {
@@ -144,7 +146,11 @@ def main(argv: list[str]) -> int:
                 f" (mín {valores['minimo_s']}, máx {valores['maximo_s']});"
                 f" {valores['evaluaciones']} evaluaciones;"
                 f" {valores['us_por_evaluacion']} us/eval;"
-                f" corrida versionada {valores['registrado_en_corrida_s']:.4f} s"
+                + (
+                    f" corrida versionada {valores['registrado_en_corrida_s']:.4f} s"
+                    if valores["registrado_en_corrida_s"] is not None
+                    else " variante libre medida bajo demanda"
+                )
             )
         print(
             f"  pipeline versionado: {fila['pipeline_registrado']['total_s']:.1f} s"

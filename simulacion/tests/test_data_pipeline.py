@@ -62,6 +62,37 @@ def test_population_unknown_duplicate_and_full_polygon(tmp_path):
         load_population(path, area, "EPSG:32718")
 
 
+def test_population_explicit_census_point_controls_selection(tmp_path):
+    area = box(-73, -38, -72, -37)
+    frame = gpd.GeoDataFrame(
+        {
+            "GEOM_ID": [101, 102],
+            "n_per": [34, 55],
+            "label_longitude": [-72.5, -71.5],
+            "label_latitude": [-37.5, -37.5],
+        },
+        geometry=[
+            box(-72.8, -37.8, -72.2, -37.2),
+            box(-72.9, -37.7, -72.3, -37.3),
+        ],
+        crs=4326,
+    )
+    path = tmp_path / "censo2024.gpkg"
+    frame.to_file(path, layer="localidades")
+    nodes, audit = load_population(
+        path,
+        area,
+        "EPSG:32718",
+        "n_per",
+        "GEOM_ID",
+        "localidades",
+        "label_longitude",
+        "label_latitude",
+    )
+    assert [(node.id, node.population) for node in nodes] == [("101", 34)]
+    assert audit["selection_rule"].startswith("explicit_point")
+
+
 def test_dem_crop_reprojection_and_limits(study_inputs, tmp_path):
     area, crs, _, dem = study_inputs
     wgs84 = project_geometry(area, crs, 4326)

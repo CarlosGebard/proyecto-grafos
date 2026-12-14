@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-12-14T01:41:04.946179+00:00",
+  "derivation": "visualization_only",
+  "parameters": {
+    "observer_height_m": 30,
+    "receiver_height_m": 1.5,
+    "viewshed_curvature_coefficient": 0,
+    "viewshed_simplify_m": 60,
+    "viewshed_minimum_fragment_pixels": 4,
+    "viewsheds_selected_only": false,
+    "open_buildings_confidence_min": 0.7,
+    "open_buildings_count": 114161,
+    "open_buildings_source": "https://storage.googleapis.com/open-buildings-data/v3/polygons_s2_level_4_gzip/{tile_id}_buildings.csv.gz",
+    "open_buildings_license": "CC-BY-4.0",
+    "open_buildings_tiles": [
+      {
+        "tile_id": "967",
+        "bytes": 949864757,
+        "sha256": "b3b108abb4b711c3ff8c3fa4e96989172a6df227465578f20cd4f8494d8c1ed7"
+      }
+    ],
+    "ghs_source": "data/downloads/ghs/GHS_POP_E2020_GLOBE_R2023A_54009_100_V1_0_R14_C12.tif",
+    "ghs_sha256": "9b09a221b0233caab0cb2ad6b4f84cd6a8a4d3a11f765d7d63c6be40bec1e1e6"
+  },
+  "artifacts": {
+    "buildings.pmtiles": {
+      "bytes": 19709908,
+      "sha256": "c2358908bed5b91dfadb293c384f90394bc1cecb6d1b4a4e151d61ddb346d180"
+    },
+    "ghs_pop.geojson": {
+      "bytes": 5023631,
+      "sha256": "c734fc5d4fa45b45278244f4940f0d2138adaffc9d66ee8f41e1735180700abc"
+    },
+    "localities.geojson": {
+      "bytes": 782151,
+      "sha256": "ee24f54a3c6ffa36a7a04a6aded8617ce243b6eddd65422c6e1e5680eb2377a7"
+    },
+    "nominal_radii.geojson": {
+      "bytes": 100951,
+      "sha256": "1a2b60067a537b298b38e95195c949b7f4970ffd21e5b0e009a61543593681f8"
+    },
+    "solution_network.geojson": {
+      "bytes": 2894,
+      "sha256": "c9871e5da3355bad71cf8ac7b9cba23cdee2de048c65c742095923b4da96d63f"
+    },
+    "viewshed_solution_union.geojson": {
+      "bytes": 2188462,
+      "sha256": "f20354f1c5d2a8a52fc3b6358504ee855b5332e10b357c30bf8e15f031662412"
+    },
+    "viewsheds_individual.geojson": {
+      "bytes": 8493447,
+      "sha256": "e0588887fc180b8e4bfe53b00907657c9d9252a726e9713533c6864d9da94e95"
+    },
+    "viewsheds_solution_individual.geojson": {
+      "bytes": 3016289,
+      "sha256": "de4e42df1895bc84c08036b0210cdd232a9a51c7b1b1a4ce84d0d22f9bfc17e9"
+    }
+  }
+}

@@ -5,7 +5,7 @@ Contenido (una sola carpeta en la raíz del zip):
 
     README.md          el README.md del repositorio: cómo usar el software y
                        cómo acceder al sitio desplegado
-    informe-final.pdf  copia de informe/entregables/informe-final.pdf
+    informe-final.pdf  copia del PDF definitivo bajo informe/entregables/
     REVISION.txt       commit empaquetado, sitio desplegado y exclusiones
     codigo/            árbol completo del commit, salvo lo declarado en
                        REVISION.txt
@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "https://github.com/CarlosGebard/proyecto-grafos"
 SITE = "https://not-narleeek.github.io/proyecto-grafos/"
 README = "README.md"
-REPORT = "informe/entregables/informe-final.pdf"
+REPORT = "informe/entregables/Grafos_y_Algoritmos___Informe.pdf"
 LFS_POINTER = b"version https://git-lfs.github.com/spec/v1"
 LFS_MEDIA = "https://media.githubusercontent.com/media/CarlosGebard/proyecto-grafos"
 # Documentos fuente de terceros (54 MB): ningún código los lee.

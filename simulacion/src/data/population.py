@@ -17,6 +17,8 @@ def load_population(
     population_field: str = "HABITANTES",
     id_field: str = "ID",
     layer: str | None = None,
+    longitude_field: str | None = None,
+    latitude_field: str | None = None,
 ) -> tuple[list[DemandNode], dict]:
     options = {"layer": layer} if layer else {}
     # GeoSeries permite que GeoPandas transforme el filtro al CRS de la fuente.
@@ -35,8 +37,30 @@ def load_population(
         raise ValueError("Hay geometrías vacías o inválidas en la población")
     if not frame.geom_type.isin(["Point", "Polygon", "MultiPolygon"]).all():
         raise ValueError("La demanda debe contener puntos o polígonos")
+    source_crs = frame.crs
+    if (longitude_field is None) != (latitude_field is None):
+        raise ValueError("longitude_field y latitude_field deben usarse juntos")
+    if longitude_field is not None:
+        if not {longitude_field, latitude_field} <= set(frame.columns):
+            raise ValueError(
+                f"Faltan {longitude_field}/{latitude_field}; columnas: "
+                f"{list(frame.columns)}"
+            )
+        longitude = pd.to_numeric(frame[longitude_field], errors="coerce")
+        latitude = pd.to_numeric(frame[latitude_field], errors="coerce")
+        if longitude.isna().any() or latitude.isna().any():
+            raise ValueError("Coordenadas explícitas de demanda inválidas")
+        demand_points = gpd.GeoSeries(
+            gpd.points_from_xy(longitude, latitude), crs=4326, index=frame.index
+        ).to_crs(metric_crs)
+    else:
+        demand_points = None
     frame = frame.to_crs(metric_crs)
-    frame["demand_point"] = frame.geometry.representative_point()
+    frame["demand_point"] = (
+        demand_points
+        if demand_points is not None
+        else frame.geometry.representative_point()
+    )
     area = project_geometry(area_wgs84, 4326, metric_crs)
     frame = frame.loc[frame.demand_point.map(area.covers)].copy()
     weights = pd.to_numeric(frame[population_field], errors="coerce")
@@ -53,8 +77,14 @@ def load_population(
         "excluded_ids": frame.loc[unknown, id_field].astype(str).tolist(),
         "population_field": population_field,
         "id_field": id_field,
-        "source_crs": str(gpd.read_file(path, rows=0, **options).crs),
-        "selection_rule": "representative_point_inside_area; full original population",
+        "source_crs": str(source_crs),
+        "selection_rule": (
+            "explicit_point_inside_area; full original population"
+            if longitude_field is not None
+            else "representative_point_inside_area; full original population"
+        ),
+        "longitude_field": longitude_field,
+        "latitude_field": latitude_field,
     }
     frame = frame.loc[~unknown].copy()
     frame[population_field] = weights.loc[~unknown]

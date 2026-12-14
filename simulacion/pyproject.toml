@@ -5,8 +5,11 @@ description = "Pipeline experimental de cobertura poblacional con topografía de
 requires-python = ">=3.12"
 dependencies = [
   "geopandas>=1.0,<2",
+  "mapbox-vector-tile>=2.3.0",
   "matplotlib>=3.9,<4",
   "numpy>=2,<3",
+  "pmtiles>=3.8.2",
+  "pyogrio>=0.13,<1",
   "pyproj>=3.6,<4",
   "rasterio>=1.4,<2",
   "shapely>=2,<3",

@@ -1,0 +1,16 @@
+{
+"type": "FeatureCollection",
+"name": "solution_network",
+"xy_coordinate_resolution": 1e-06,
+"features": [
+{ "type": "Feature", "properties": { "feature_type": "antenna", "antenna_id": "h_722213_5892981", "is_mst": -1, "distance_m": null, "population": 3694.0, "unique_population": 1184.0, "connected_links": 1.0 }, "geometry": { "type": "Point", "coordinates": [ -72.500052, -37.083133 ] } },
+{ "type": "Feature", "properties": { "feature_type": "antenna", "antenna_id": "x_708558_5884120", "is_mst": -1, "distance_m": null, "population": 4074.0, "unique_population": 1803.0, "connected_links": 1.0 }, "geometry": { "type": "Point", "coordinates": [ -72.65108, -37.166081 ] } },
+{ "type": "Feature", "properties": { "feature_type": "antenna", "antenna_id": "x_715029_5895731", "is_mst": -1, "distance_m": null, "population": 3085.0, "unique_population": 1332.0, "connected_links": 1.0 }, "geometry": { "type": "Point", "coordinates": [ -72.581584, -37.060044 ] } },
+{ "type": "Feature", "properties": { "feature_type": "antenna", "antenna_id": "x_726769_5878760", "is_mst": -1, "distance_m": null, "population": 1793.0, "unique_population": 1720.0, "connected_links": 1.0 }, "geometry": { "type": "Point", "coordinates": [ -72.444531, -37.210107 ] } },
+{ "type": "Feature", "properties": { "feature_type": "antenna", "antenna_id": "x_729803_5883105", "is_mst": -1, "distance_m": null, "population": 4466.0, "unique_population": 2083.0, "connected_links": 4.0 }, "geometry": { "type": "Point", "coordinates": [ -72.411707, -37.170238 ] } },
+{ "type": "Feature", "properties": { "feature_type": "link", "antenna_id": "x_726769_5878760|x_729803_5883105", "is_mst": 1, "distance_m": 5299.62, "population": null, "unique_population": null, "connected_links": null }, "geometry": { "type": "LineString", "coordinates": [ [ -72.444531, -37.210107 ], [ -72.411707, -37.170238 ] ] } },
+{ "type": "Feature", "properties": { "feature_type": "link", "antenna_id": "h_722213_5892981|x_729803_5883105", "is_mst": 1, "distance_m": 12456.0, "population": null, "unique_population": null, "connected_links": null }, "geometry": { "type": "LineString", "coordinates": [ [ -72.500052, -37.083133 ], [ -72.411707, -37.170238 ] ] } },
+{ "type": "Feature", "properties": { "feature_type": "link", "antenna_id": "x_715029_5895731|x_729803_5883105", "is_mst": 1, "distance_m": 19433.71, "population": null, "unique_population": null, "connected_links": null }, "geometry": { "type": "LineString", "coordinates": [ [ -72.581584, -37.060044 ], [ -72.411707, -37.170238 ] ] } },
+{ "type": "Feature", "properties": { "feature_type": "link", "antenna_id": "x_708558_5884120|x_729803_5883105", "is_mst": 1, "distance_m": 21269.07, "population": null, "unique_population": null, "connected_links": null }, "geometry": { "type": "LineString", "coordinates": [ [ -72.65108, -37.166081 ], [ -72.411707, -37.170238 ] ] } }
+]
+}

@@ -1,12 +1,25 @@
 # Estado del proyecto
 
-Última verificación: 5 de diciembre de 2026.
+Última verificación: 13 de diciembre de 2026.
 
 ## Fase actual
 
 Motor exacto conectado en `main` (cutover de la fuerza bruta), revisado y verificado el 01-12-2026 por fuerza bruta independiente. Pilotos revalidados. Informe final reescrito el 05-12-2026 con el feedback de los profesores; queda pendiente del equipo contrastar su estructura con los proyectos pasados del drive y concertar la primera reunión con la Seremi. Publicación web y paquete de entrega listos (04-12-2026); tras versionar el informe nuevo, volver a publicar el sitio y armar de nuevo el paquete para que lleven el PDF actualizado.
 
 ## Resuelto
+
+- **Migración de demanda al Censo 2024 (ADR 0021, 13-12-2026):** los tres
+  presets leen la capa oficial INE `Zonas_Localidades_CPV24`, filtran
+  `TIPO_LOC = LOCALIDAD`, usan `GEOM_ID` y `n_per`, y registran ETag, URL,
+  teselas y huellas en el manifiesto. Las corridas activas son: Biobío 4.156 de
+  6.633 (62,66 %), Metropolitana 28.736 de 30.902 (92,99 %) y Yumbel 11.025 de
+  36.481 (30,22 %). ESU, LOS y conectividad no cambiaron; cambiaron las
+  unidades y pesos de demanda. Las cifras Censo 2017 quedan como línea base
+  histórica en Git y en las comparaciones que las declaran explícitamente.
+- **Claridad del atlas MapLibre:** relieve y contornos atenuados, densidad 100 m
+  optativa por defecto, límites de localidad neutrales, cobertura LOS menos
+  opaca y antenas seleccionadas con icono de torre accesible. Las cartas y el
+  panel identifican Censo 2024 y consumen las métricas regeneradas.
 
 - Grafo: candidatos ↔ localidades.
 - Arista: distancia válida + LOS sobre relieve.
@@ -30,11 +43,11 @@ Motor exacto conectado en `main` (cutover de la fuerza bruta), revisado y verifi
 
 ## Pilotos disponibles
 
-| Piloto | Criterio vigente (agua + DEM versionado, 19-11) | Retícula de regresión del cutover (ALOS, sin agua) |
+| Piloto | Censo 2024 vigente (agua + DEM versionado, 13-12) | Retícula histórica (Censo 2017, ALOS, sin agua) |
 | --- | --- | --- |
-| Biobío | 5 ubicaciones cubren 3.752 de 5.234 habitantes (71,69 %); ESU 470.845 subconjuntos conexos. | 5 ubicaciones cubren 4.210 de 5.234 habitantes (80,44 %); conectado 9.922 evaluaciones vs 21.700 combinaciones. |
-| Metropolitana | 5 ubicaciones cubren 26.136 de 28.337 habitantes (92,23 %); ESU 278.087 subconjuntos conexos. | 5 ubicaciones cubren 25.119 de 28.337 habitantes (88,64 %); conectado 4.394 evaluaciones vs 11.672 combinaciones. |
-| Yumbel (criterio, clases + umbral) | 9.399 hab conectados de 30.923 (30,39 %, t=5.000); ESU 26.610 subconjuntos conexos. | — |
+| Biobío | 5 ubicaciones cubren 4.156 de 6.633 habitantes (62,66 %); ESU 686.040 evaluaciones. | 5 ubicaciones cubren 4.210 de 5.234 habitantes (80,44 %); conectado 9.922 evaluaciones vs 21.700 combinaciones. |
+| Metropolitana | 5 ubicaciones cubren 28.736 de 30.902 habitantes (92,99 %); ESU 359.282 evaluaciones. | 5 ubicaciones cubren 25.119 de 28.337 habitantes (88,64 %); conectado 4.394 evaluaciones vs 11.672 combinaciones. |
+| Yumbel (criterio, clases + umbral) | 11.025 de 36.481 habitantes (30,22 %, t=5.000); ESU 14.494 evaluaciones. | - |
 
 El motor reproduce el mismo óptimo que el goloso en los tres pilotos vigentes (razón 1,000); una fuerza bruta independiente reproduce esos mismos óptimos y conteos (01-12-2026). La medición de régimen (`fase0.json`) está versionada en los tres directorios. La comparación criterio-vs-retícula (+4,91/+4,01 p.p.) es controlada sólo dentro de la configuración ADR 0007 (mismo DEM ALOS, sin agua); en la vigente cambia además la instancia DEM (ver sección «Resuelto»).
 
@@ -42,7 +55,6 @@ Las corridas de regresión del cutover están en `simulacion/outputs/biobio-regr
 
 ## Pendiente
 
-- Censo 2024.
 - Modelo radioeléctrico, permisos, costos y factibilidad real.
 - Mejorar la representación de densidad poblacional: refinamiento dasimétrico declarado en [ADR 0009](simulacion/docs/adr/0009-densidad-coropletas-relieve-real.md), que requiere datos auxiliares de ocupación del suelo. (La parte de población afectada vs no afectada quedó hecha en [ADR 0014](simulacion/docs/adr/0014-poblacion-afectada-tres-estados.md).)
 - Contrastar la estructura del informe final con `SSAP_FPS` y `TesisJavierGonzalez` (drive del curso; no están en el repositorio) y ajustar los subtítulos de «Comentarios finales» si difieren.

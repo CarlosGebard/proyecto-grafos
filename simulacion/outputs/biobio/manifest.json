@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-12-01T20:19:24.361771+00:00",
+  "created_utc": "2026-12-13T21:02:55.129578+00:00",
   "config": {
     "region": "biobio",
     "bbox": [
@@ -25,11 +25,12 @@
     "dem": "outputs/biobio/dem.tif",
     "dem_label": "Copernicus DEM GLO-30 (corte versionado reutilizado, descarga 07-11-2026)",
     "population": null,
+    "population_source": "ine_censo_2024",
     "population_field": "HABITANTES",
     "id_field": "ID",
     "layer": null,
     "data_dir": "data",
-    "output": "outputs/run-labels-biobio",
+    "output": "outputs/biobio-censo2024",
     "download_population": false,
     "download_osm_roads": false,
     "osm_roads": null,
@@ -39,6 +40,7 @@
     "exclude_water": true,
     "water_file": "outputs/biobio/water.geojson",
     "max_evaluations": 2000000,
+    "free_variant": false,
     "gateways": null,
     "min_population": null,
     "antenna_classes": [],
@@ -54,56 +56,60 @@
   ],
   "metric_crs": "EPSG:32718",
   "timings_seconds": {
-    "population": 3.048296685999958,
-    "dem": 0.1486884790010663,
-    "water_constraints": 0.24780197600011888,
-    "candidates": 0.2479720150004141,
-    "coverage_graph": 0.4161133260004135,
-    "connectivity_graph": 0.10955056100101501,
-    "visualization": 2.325783809999848,
-    "terrain_export": 0.08080962999883923
+    "population": 0.04380832298193127,
+    "dem": 0.07116363500244915,
+    "water_constraints": 0.15843041008338332,
+    "candidates": 0.1584945151116699,
+    "coverage_graph": 0.1430593659169972,
+    "connectivity_graph": 0.07982524402905256,
+    "visualization": 2.2140271810349077,
+    "terrain_export": 0.06217469600960612
   },
   "population": {
-    "source": "https://proactiva.subdere.gov.cl/handle/123456789/523",
-    "records_in_area": 83,
-    "excluded_unknown_population": 1,
-    "excluded_ids": [
-      "539"
-    ],
-    "population_field": "HABITANTES",
-    "id_field": "ID",
-    "source_crs": "EPSG:5360",
-    "selection_rule": "representative_point_inside_area; full original population",
+    "source": "https://censo2024.ine.gob.cl/resultados/",
+    "census": {
+      "dataset": "Censo de Población y Vivienda 2024",
+      "publisher": "Instituto Nacional de Estadísticas de Chile (INE)",
+      "results_page": "https://censo2024.ine.gob.cl/resultados/",
+      "viewer": "https://visualizador.ine.gob.cl/",
+      "pmtiles_url": "https://visualizador.ine.gob.cl/Datos_Procesados/Zonas_Localidades_CPV24.pmtiles",
+      "labels_url": "https://visualizador.ine.gob.cl/Datos_Procesados/Zonas_Localidades_CPV24_labels.geojson?v=4",
+      "etag": "\"b68d45290b7887e6fa923d96fe1d7d7e\"",
+      "last_modified": "Mon, 19 Oct 2026 14:44:04 GMT",
+      "layer": "Zonas_Localidades_CPV24",
+      "tile_zoom": 12,
+      "tile_count": 9,
+      "selection_rule": "TIPO_LOC=LOCALIDAD; official label point inside study area",
+      "geometry_rule": "tile fragments dissolved by GEOM_ID and clipped to study area",
+      "population_rule": "full official n_per for each selected locality",
+      "records": 39,
+      "population_total": 6633.0,
+      "excluded_suppressed_or_invalid": 0,
+      "excluded_geom_ids": [],
+      "labels_input": {
+        "files": [
+          {
+            "path": "data/downloads/censo2024/localidades-labels.geojson",
+            "sha256": "3ea3ab539acae205d01662cbf2fd91d2752d5ee54d9ac18c035138d011c2c5f4",
+            "bytes": 1856193
+          }
+        ]
+      }
+    },
+    "records_in_area": 39,
+    "excluded_unknown_population": 0,
+    "excluded_ids": [],
+    "population_field": "n_per",
+    "id_field": "GEOM_ID",
+    "source_crs": "EPSG:4326",
+    "selection_rule": "explicit_point_inside_area; full original population",
+    "longitude_field": "label_longitude",
+    "latitude_field": "label_latitude",
     "files": [
       {
-        "path": "data/prepared/subdere/SHP/LCA_2021.cpg",
-        "sha256": "3ad3031f5503a4404af825262ee8232cc04d4ea6683d42c5dd0a2f2a27ac9824",
-        "bytes": 5
-      },
-      {
-        "path": "data/prepared/subdere/SHP/LCA_2021.dbf",
-        "sha256": "34ccb7cafb7c87602d120976f1bfa1dbb7f24a947abe9c20853e287c4f3a4ffa",
-        "bytes": 35928290
-      },
-      {
-        "path": "data/prepared/subdere/SHP/LCA_2021.prj",
-        "sha256": "675c79030238af3b14c4b31c674f4057049ae81badd6726c7a0a234c4c498d86",
-        "bytes": 153
-      },
-      {
-        "path": "data/prepared/subdere/SHP/LCA_2021.shp",
-        "sha256": "e28e432084eb7a91bbbf63ced46332bfe1de46d071495233c9a0493e045874db",
-        "bytes": 199139000
-      },
-      {
-        "path": "data/prepared/subdere/SHP/LCA_2021.shp.xml",
-        "sha256": "af92bc19b308f44dd3e058d0df3c6c25ffc6112d10cbbe6819f2a45f94570907",
-        "bytes": 27317
-      },
-      {
-        "path": "data/prepared/subdere/SHP/LCA_2021.shx",
-        "sha256": "df620a931e094a8e8f8f5caac364a83755f83a3d099c7b3faaba4452bfb6d741",
-        "bytes": 234148
+        "path": "data/prepared/censo2024/localidades-700719958f51e74d.gpkg",
+        "sha256": "eb15a31b0a858c9c158c7acdbb10ab3624281e96b71a99bc03686aca67363631",
+        "bytes": 192512
       }
     ]
   },
@@ -150,17 +156,17 @@
     "radii_m": [
       30000.0
     ],
-    "raw_points": 6887,
-    "demand_anchors": 82,
-    "circle_intersections": 6642,
+    "raw_points": 1690,
+    "demand_anchors": 39,
+    "circle_intersections": 1482,
     "highsites": 169,
-    "excluded_outside_area": 6658,
+    "excluded_outside_area": 1504,
     "excluded_nodata": 0,
     "excluded_slope": 0,
     "max_slope_deg": 30.0,
     "highsite_window_m": 1000.0,
     "separation_m": 1000.0,
-    "excluded_proximity": 88,
+    "excluded_proximity": 61,
     "max_candidates": 40,
     "capped": true,
     "kept": 40
@@ -178,15 +184,15 @@
     "num_features": 10
   },
   "coverage": {
-    "num_pairs": 3280,
-    "los_checks": 3280,
-    "num_edges": 556,
+    "num_pairs": 1560,
+    "los_checks": 1560,
+    "num_edges": 299,
     "demand_nodata_ids": []
   },
   "connectivity": {
     "num_pairs": 780,
     "los_checks": 780,
-    "num_edges": 504
+    "num_edges": 641
   },
   "osm_roads": null,
   "model": {
@@ -209,6 +215,11 @@
     "pyproj": "3.8.0",
     "matplotlib": "3.11.1"
   },
-  "python": "3.12.16",
-  "pipeline_runtime_seconds": 19.48092624400124
+  "python": "3.12.13",
+  "pipeline_runtime_seconds": 7.469250024994835,
+  "visualization": {
+    "manifest": "viz/viz-manifest.json",
+    "schema_version": 1,
+    "derivation": "visualization_only"
+  }
 }

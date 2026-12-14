@@ -4,9 +4,10 @@ Proyecto Semestral de **Grafos y Algoritmos** (prof. Karol Suchan), diciembre de
 Integrantes: Fernando Llancao, Gustavo Castro, Simón Onofri y Carlos Jara.
 
 Herramienta de prefactibilidad para conectividad rural en Chile: dado un área, sus
-localidades con población (SUBDERE) y un modelo de elevación real, elige hasta `k` sitios
-de antena que maximizan la población única cubierta —cobertura por distancia y línea de
-vista— con la red de antenas conectada. La selección es exacta: enumeración de subconjuntos
+localidades rurales con población oficial del Censo 2024 y un modelo de elevación real,
+elige hasta `k` sitios de antena que maximizan la población única cubierta —cobertura por
+distancia y línea de vista— con la red de antenas conectada. La selección es exacta:
+enumeración de subconjuntos
 conexos (ESU) con unión incremental, cota de prefijos y desempate lexicográfico. Es un
 *screening* territorial: no certifica cobertura radioeléctrica ni permisos de construcción.
 
@@ -24,8 +25,9 @@ Las rutas y comandos de este documento son relativos a `codigo/`, la raíz del r
 
 ## Software desplegado en la web
 
-No requiere instalación ni clave: se abre en un navegador con conexión. Los mapas base
-cargan teselas de OpenTopoMap desde el navegador; sin red, degradan al contorno local.
+No requiere instalación ni clave: se abre en un navegador con conexión. El atlas usa
+MapLibre, relieve y terreno 3D servido desde AWS Terrain Tiles; las capas del modelo y
+los resultados de los tres pilotos quedan versionados junto al código.
 
 | Aplicación | URL | Qué muestra |
 | --- | --- | --- |
@@ -35,12 +37,13 @@ cargan teselas de OpenTopoMap desde el navegador; sin red, degradan al contorno 
 Recorrido en dos minutos (Red Austral):
 
 1. «Explorar el mapa con las simulaciones», en la portada.
-2. Clic en un piloto del atlas y «Ver simulación de la zona». Los marcadores de Yumbel y
-   Biobío quedan superpuestos en la vista general: acerque el zoom para separarlos, o
-   empiece por Metropolitana.
+2. Clic en cualquiera de los tres puntos del atlas y «Ver simulación de la zona». Los
+   símbolos de Yumbel y Biobío se separan cartográficamente para que ambos sean
+   seleccionables, aunque conservan sus coordenadas reales.
 3. «Iniciar visualización» reproduce cuatro pasos: localidades, candidatas, cobertura con
-   línea de vista y solución exacta conectada. «Restricciones» despliega la carta de lo
-   aplicado en esa corrida.
+   línea de vista y solución exacta conectada. «Capas visibles» permite comparar densidad
+   GHS-POP, alcance nominal, cobertura LOS, edificaciones y red; «Restricciones» muestra
+   lo aplicado en la corrida.
 4. Desde la portada, «El algoritmo» abre el Laboratorio: el motor ESU paso a paso sobre una
    instancia sintética.
 
@@ -96,17 +99,17 @@ Abrir <http://localhost:8000/web-conectividad/>.
 
 ### Ejecutar una simulación
 
-Requiere Python 3.12 o posterior, [`uv`](https://docs.astral.sh/uv/), el compresor de
-7-Zip en el PATH (`7z` o `7zz`: paquete `7zip` en Arch, `p7zip-full` en Ubuntu 24.04 y
-Debian 12) y el archivo de población `simulacion/data/SHP.rar` (ver «Datos»).
+Requiere Python 3.12 o posterior y [`uv`](https://docs.astral.sh/uv/). La primera
+preparación de Censo 2024 necesita conexión para consultar por rangos el PMTiles oficial
+del INE; las ejecuciones siguientes reutilizan el recorte cacheado.
 
 ```bash
 cd simulacion
 uv sync --locked
 ```
 
-Las corridas de los tres pilotos del informe, sin red: reutilizan el corte DEM y la
-instantánea de agua versionados. `--output` siempre a un directorio nuevo.
+Las corridas reutilizan el corte DEM y la instantánea de agua versionados. `--output`
+siempre debe apuntar a un directorio nuevo.
 
 ```bash
 uv run python -m src.pipeline --config configs/biobio.toml --output outputs/biobio-nuevo --dem outputs/biobio/dem.tif --water-file outputs/biobio/water.geojson
@@ -120,9 +123,9 @@ del informe:
 
 | Piloto | Población cubierta | Evaluaciones del motor |
 | --- | --- | --- |
-| Biobío | 3.752 de 5.234 (71,69 %) | 470.845 |
-| Metropolitana | 26.136 de 28.337 (92,23 %) | 278.087 |
-| Yumbel (50 km, clases de potencia y umbral) | 9.399 de 30.923 (30,39 %) | 26.610 |
+| Biobío | 4.156 de 6.633 (62,66 %) | 686.040 |
+| Metropolitana | 28.736 de 30.902 (92,99 %) | 359.282 |
+| Yumbel (50 km, clases de potencia y umbral) | 11.025 de 36.481 (30,22 %) | 14.494 |
 
 Para otra área u otros parámetros: `uv run python -m src.pipeline --help` y el
 [runbook del pipeline](https://github.com/CarlosGebard/proyecto-grafos/blob/main/simulacion/docs/runbooks/pipeline.md).
@@ -138,9 +141,11 @@ uv run ruff format --check .
 
 ## Datos
 
-- `simulacion/data/SHP.rar` (localidades y población de SUBDERE, 110 MB) es un objeto de
-  Git LFS: no va en este paquete. Se obtiene con `git lfs install` antes de clonar, desde
-  la URL anotada en `REVISION.txt`, o con `--download-population`.
+- Los presets activos descargan por rangos la capa oficial de localidades del
+  Censo 2024 y la cachean en `simulacion/data/downloads/censo2024/`.
+- `simulacion/data/SHP.rar` conserva la fuente histórica SUBDERE/Censo 2017. Sólo se
+  requiere al reproducir corridas antiguas con `--population-source subdere_2017`; para
+  descomprimirla se necesita `7z` o `7zz`.
 - El DEM ALOS PALSAR de Biobío no está en el repositorio. Sin él, los pilotos de Biobío y
   Yumbel usan el corte versionado con `--dem` (como arriba) o `--dem-source copernicus`,
   que cambia el relieve y, con él, las cifras.

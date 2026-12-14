@@ -1,5 +1,6 @@
 # Piloto cercano a Yumbel: ventana de unos 18 × 22 km; no toda la región.
 region = "biobio"
+population_source = "ine_censo_2024"
 bbox = [-72.65, -37.30, -72.45, -37.10]
 k = 5
 max_distance_m = 30000.0

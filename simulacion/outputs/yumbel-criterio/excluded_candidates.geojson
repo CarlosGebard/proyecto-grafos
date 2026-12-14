@@ -1,0 +1,8 @@
+{
+"type": "FeatureCollection",
+"name": "excluded_candidates",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "id": "x_723200_5876683", "elevation": 73.5, "latitude": -37.229673624378705, "longitude": -72.484086942616244, "selected": false, "radius_m": 30000.0, "constraint_status": "excluded", "constraint_rule": "water_body" }, "geometry": { "type": "Point", "coordinates": [ -72.484086942616244, -37.229673624378705 ] } }
+]
+}

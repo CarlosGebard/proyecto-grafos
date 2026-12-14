@@ -1,5 +1,6 @@
 # Ventana métrica de 50 × 50 km centrada en Yumbel; no es límite comunal.
 region = "biobio"
+population_source = "ine_censo_2024"
 center = [-72.556409, -37.127679]
 study_size_m = 50000.0
 k = 5

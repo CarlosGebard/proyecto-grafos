@@ -22,6 +22,7 @@ from src.algorithms.connected import (
     resolver,
 )
 from src.config import AntennaClass, PipelineConfig
+from src.data.census2024 import prepare_census2024_population
 from src.data.dem import copernicus_tiles, prepare_dem
 from src.data.osm import OSM_ATTRIBUTION, roads_from_geopackage, roads_geojson
 from src.data.population import load_population
@@ -134,18 +135,37 @@ def run(config: PipelineConfig) -> dict:
     data_dir = Path(config.data_dir)
     timings = {}
     step = perf_counter()
-    population_path = (
-        Path(config.population)
-        if config.population
-        else prepare_population(data_dir, config.download_population)
-    )
+    census_audit = None
+    if config.population:
+        population_path = Path(config.population)
+        population_field = config.population_field
+        id_field = config.id_field
+        layer = config.layer
+        longitude_field = None
+        latitude_field = None
+    elif config.population_source == "ine_censo_2024":
+        population_path, census_audit = prepare_census2024_population(data_dir, area)
+        population_field = "n_per"
+        id_field = "GEOM_ID"
+        layer = "localidades"
+        longitude_field = "label_longitude"
+        latitude_field = "label_latitude"
+    else:
+        population_path = prepare_population(data_dir, config.download_population)
+        population_field = config.population_field
+        id_field = config.id_field
+        layer = config.layer
+        longitude_field = None
+        latitude_field = None
     demands, population_audit = load_population(
         population_path,
         area,
         crs,
-        config.population_field,
-        config.id_field,
-        config.layer,
+        population_field,
+        id_field,
+        layer,
+        longitude_field,
+        latitude_field,
     )
     timings["population"] = perf_counter() - step
     LOG.info(
@@ -250,8 +270,11 @@ def run(config: PipelineConfig) -> dict:
         constraints, excluded_geometry = load_prc_constraints(
             config.prc_directory, area, crs
         )
+        # Encadenar los filtros sobre los candidatos que siguen vigentes. Usar
+        # ``all_candidates`` aquí reintroducía puntos ya excluidos por agua y
+        # podía exportar un mismo ID simultáneamente como válido y excluido.
         candidates, prc_excluded, prc_audit = apply_prc_constraints(
-            all_candidates, constraints, excluded_geometry, config.prc_mode
+            candidates, constraints, excluded_geometry, config.prc_mode
         )
         excluded_candidates.extend(prc_excluded)
         constraints.to_crs(4326).to_file(
@@ -447,7 +470,14 @@ def run(config: PipelineConfig) -> dict:
         "metric_crs": crs.to_string(),
         "timings_seconds": timings,
         "population": {
-            "source": SUBDERE_PAGE if config.population is None else "user_provided",
+            "source": (
+                census_audit["results_page"]
+                if census_audit is not None
+                else SUBDERE_PAGE
+                if config.population is None
+                else "user_provided"
+            ),
+            "census": census_audit,
             **population_audit,
             **fingerprint(population_path),
         },
@@ -531,6 +561,9 @@ def parse_config(argv=None) -> PipelineConfig:
     ]:
         parser.add_argument(f"--{flag}", dest=dest, type=float)
     parser.add_argument("--dem-source", choices=["alos", "copernicus"])
+    parser.add_argument(
+        "--population-source", choices=["subdere_2017", "ine_censo_2024"]
+    )
     for flag in [
         "dem",
         "dem-label",

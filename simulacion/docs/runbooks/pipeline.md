@@ -4,11 +4,23 @@
 
 Desde la raíz, ejecutar `uv sync --locked`. Python 3.12 o posterior. Se usa `7z` sólo para extraer los RAR ya presentes; también se aceptan fuentes extraídas, sin ese ejecutable. `uv.lock` fija las versiones probadas.
 
-Los originales se preservan. Los archivos preparados se guardan en `data/prepared/`. Si no existe `data/SHP.rar`, `--download-population` permite descargarlo de SUBDERE. Sin ese flag, un archivo ausente produce un error claro. Las descargas se escriben primero en `.part` y se renombran al terminar; los archivos ya completos se reutilizan.
+Los originales se preservan. Los archivos preparados se guardan en
+`data/prepared/`. Los tres presets activos usan el Censo 2024 del INE. La
+primera ejecución descarga las etiquetas nacionales y sólo los rangos PMTiles
+que cruzan la ventana; después reutiliza `data/downloads/censo2024/`. La fuente
+SUBDERE/Censo 2017 se conserva como compatibilidad histórica mediante
+`population_source = "subdere_2017"`. Las descargas se escriben primero en
+`.part` y se renombran al terminar.
 
 ## Fuentes
 
-- [SUBDERE, estudio 2021 basado en Censo 2017](https://proactiva.subdere.gov.cl/handle/123456789/523): SHP, GDB, diccionario y metadatos. El SHP local contiene 29.256 polígonos, CRS EPSG:5360, identificador `ID` y población `HABITANTES`. El diccionario en `SHP.rar` define `-99` como población no computada. No se filtra por condición de aislamiento: se usan todas las localidades con población conocida en la ventana.
+- [INE, resultados del Censo 2024](https://censo2024.ine.gob.cl/resultados/):
+  capa oficial `Zonas_Localidades_CPV24` del Visualizador Geográfico. Se usan
+  sólo unidades `TIPO_LOC = LOCALIDAD`, `GEOM_ID` como identificador y `n_per`
+  como población. El punto de etiqueta oficial debe caer dentro de la ventana;
+  los fragmentos MVT se disuelven por `GEOM_ID` y se recortan al área. URL,
+  ETag, fecha, teselas, huellas y exclusiones quedan en `manifest.json`.
+- [SUBDERE, estudio 2021 basado en Censo 2017](https://proactiva.subdere.gov.cl/handle/123456789/523): fuente heredada para reproducir corridas históricas. El SHP usa `ID`, `HABITANTES` y `-99` como población no computada.
 - ALOS PALSAR / CIREN-IDE Chile: el archivo local `DEM Alos Palsar Región del Biobío.rar` contiene `Biobio/REGION_BIOBIO.jp2`, EPSG:32718, píxel 12,5 m y NoData 0. Se recorta y convierte a GeoTIFF; no se carga el raster regional completo en memoria. Se conserva la etiqueta del proveedor; el espaciamiento de píxel no garantiza una precisión vertical equivalente.
 - [Ficha ALOS Metropolitana](https://geoportal.cl/geoportal/catalog/35439/DEM%20Alos%20Palsar%20Regi%C3%B3n%20Metropolitana): si se obtiene ese recurso, extraer el raster y proporcionarlo con `--dem`. Esta V1 automatiza el ALOS local, no las descargas regionales del Geoportal.
 - [Copernicus GLO-30 público en AWS](https://registry.opendata.aws/copernicus-dem/): alternativa automatizada explícita, tiles GeoTIFF de la distribución 2021. Es un modelo de superficie (puede incluir infraestructura y vegetación). Consultar las condiciones y atribución enlazadas por el proveedor al redistribuir datos derivados. La primera descarga necesita red; luego se reutiliza `data/downloads/copernicus/`.
@@ -16,7 +28,7 @@ Los originales se preservan. Los archivos preparados se guardan en `data/prepare
 
 ## Comandos
 
-Piloto con datos locales, sin red después de instalar dependencias:
+Piloto Censo 2024 (la primera preparación requiere red):
 
 ```bash
 uv run python -m src.pipeline --config configs/biobio.toml --output outputs/biobio-nuevo
@@ -82,6 +94,7 @@ La CLI prevalece sobre los valores TOML. Rutas relativas a la raíz desde la que
 | `exclude_water` | `--no-exclude-water` | `true` |
 | `water_file` | `--water-file` | — |
 | `dem_label` (etiqueta del manifiesto con `dem`) | `--dem-label` | `user_provided` |
+| `population_source` | `--population-source` | `subdere_2017`; presets: `ine_censo_2024` |
 
 El paso LOS no puede exceder medio píxel DEM. Alterar la resolución modifica el modelo y puede cambiar aristas. La generación por criterio (ADR 0007) crea anclas en las localidades, intersecciones Murray–Tong de circunferencias de radio ρ y sitios altos del DEM; luego filtra por polígono, NoData y pendiente, aplica el filtro de proximidad (`candidate_separation_m`, evita duplicados de un mismo clúster; en ventanas amplias escalar como √(área/n)) y recién entonces aplica el tope `max_candidates` priorizando población alcanzable a distancia; tras la generación se aplican agua (ADR 0018), PRC y establecimientos sensibles. El pipeline calcula cobertura y conectividad entre candidatos; un enlace entre antenas usa `antenna_height_m` en ambos extremos y el mínimo de los radios efectivos (`min(ρu, ρv)`, ADR 0006). La solución exacta es obligatoria: si el motor ESU supera `max_evaluations`, la ejecución termina con error y solicita reducir el área o el conjunto de candidatos. Las descargas Copernicus están limitadas a cuatro tiles por estudio.
 
@@ -126,3 +139,51 @@ La salida PRC es una herramienta de *screening* territorial. No equivale a permi
 Para repetir una ejecución, elegir un `--output` nuevo: no se sobrescriben resultados existentes. Una ejecución fallida puede dejar un DEM o archivos parciales en la salida; sólo se considera completa si termina con código 0 y existe `manifest.json`. Revisar el error y repetir en otra salida. Los errores de descarga requieren restablecer conectividad o suministrar archivos locales. Si una fuente cacheada está corrupta, moverla a una copia de respaldo antes de descargar de nuevo.
 
 No hay servicios, base de datos ni infraestructura a desplegar.
+
+## Artefactos del atlas MapLibre
+
+Las capas web son derivadas y aditivas: leen una corrida completa, nunca
+ejecutan ESU ni sustituyen `graph.json`, `connectivity.json` o `metrics.json`.
+Requieren `gdal_viewshed` en `PATH`; `uv sync --locked` instala Pyogrio y el
+resto de dependencias Python. Desde `simulacion/`:
+
+```bash
+# Capas deterministas y sincronización a web/public/.
+uv run python -m src.visualization.web_layers --pilot all
+
+# Viewsheds de todas las candidatas y subconjunto interactivo de k=5.
+uv run python -m src.visualization.web_layers --pilot all --viewsheds
+
+# GHS-POP 100 m, usando el TIFF R14_C12 verificado localmente.
+uv run python -m src.visualization.web_layers --pilot all \
+  --ghs data/downloads/ghs/GHS_POP_E2020_GLOBE_R2023A_54009_100_V1_0_R14_C12.tif
+
+# Open Buildings v3; descarga/cachea la tesela S2 967 y escribe PMTiles.
+uv run python -m src.visualization.web_layers --pilot all --buildings
+```
+
+El índice oficial de edificios queda en
+`data/downloads/open_buildings/tiles.geojson` y la tesela comprimida en el
+mismo directorio, ambos ignorados por Git. Se aceptan sólo huellas con
+`confidence >= 0.70`; se recortan a la ventana, se unen por centroide a las
+localidades y a los viewsheds seleccionados, y se publican bajo CC BY 4.0.
+La altura 3D se infiere del área de la huella y no representa altura medida.
+
+Cada piloto produce `outputs/<piloto>/viz/viz-manifest.json`, con hashes,
+parámetros y procedencia, y registra esa ruta en `manifest.json →
+visualization`. La copia web equivalente vive en
+`web/public/data/pilots/<piloto>/viz/`. `viewsheds_individual.geojson` contiene
+una entidad por candidata válida; `viewsheds_solution_individual.geojson`
+mantiene sólo k=5 para carga interactiva. Los bordes se simplifican a 60 m y
+se eliminan fragmentos inferiores a cuatro píxeles DEM para evitar GeoJSON
+inmanejable, sin alterar la máscara raster calculada ni el solver.
+
+Para regenerar sólo las cinco superficies finales durante desarrollo se puede
+usar `--selected-only`. Antes de publicar, repetir sin ese flag y comprobar:
+
+```bash
+uv run pytest -q
+uv run ruff check .
+uv run ruff format --check .
+cd ../web && npm run build
+```

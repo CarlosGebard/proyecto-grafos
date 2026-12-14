@@ -139,3 +139,142 @@ para cada paso.
   incluyen en los interruptores de resultados.
 - Añadir controles puede aumentar la altura del panel móvil; se usa una fila
   compacta y la leyenda continúa oculta en pantallas pequeñas.
+
+## Iteration: atlas geoespacial 3D y cobertura LOS efectiva
+
+### Goal
+
+Migrar el atlas activo de Leaflet a MapLibre para presentar relieve 3D,
+contornos, alcance nominal, viewsheds recortados por terreno, población,
+edificaciones y la red conectada sin modificar el solver ni sus métricas.
+
+### Scope
+
+- Generar artefactos visuales aditivos bajo `outputs/<piloto>/viz/` y
+  sincronizarlos con `web/public/data/pilots/<piloto>/viz/`.
+- Registrar procedencia, parámetros, hashes y versiones en manifiestos.
+- Derivar viewsheds del DEM versionado y validar sus puntos de demanda contra
+  el LOS vigente; nunca usarlos para recalcular `EXACT_CONNECTED`.
+- Ingerir Google Open Buildings v3 con confianza mínima 0,70 y GHS-POP 100 m.
+- Sustituir Leaflet/OpenTopoMap por MapLibre, hillshade monocromático, terreno
+  Terrarium, contornos, PMTiles y capas independientes.
+- Mostrar el MST de las cinco antenas elegidas, enlaces redundantes bajo
+  interacción y aporte único por antena.
+
+### Non-goals
+
+- No cambiar ESU, el grafo, la cobertura puntual ni los resultados publicados.
+- No interpretar la altura visual de edificios como altura observada.
+- No presentar viewsheds o edificios como certificación radioeléctrica.
+- No retirar todavía el visor legado `simulacion/web-conectividad/`.
+
+### Steps
+
+1. Definir el contrato `viz-manifest` y documentar la migración en ADR 0020.
+2. Implementar exportadores deterministas para localidades, radios, red y
+   aporte único usando únicamente artefactos versionados.
+3. Añadir descarga cacheada y extracción por bloques de Open Buildings, más
+   recorte de GHS-POP con procedencia verificable.
+4. Calcular viewsheds con GDAL, vectorizarlos, disolver la solución y comprobar
+   paridad en los puntos de demanda relevantes.
+5. Empaquetar edificios como PMTiles y sincronizar todo al frontend.
+6. Migrar el mapa a MapLibre conservando navegación, pasos y accesibilidad.
+7. Añadir terreno, contornos, edificios, MST y selección de antena.
+
+### Validation
+
+- Los `metrics.json`, `graph.json` y `connectivity.json` permanecen intactos.
+- Biobío conserva 3.752 / 74 / 1.408 habitantes por estado; Metropolitana
+  26.136 / 14 / 2.187; Yumbel 9.399 / 1.822 / 19.702.
+- Todos los edificios cumplen confianza ≥ 0,70 y caen dentro de su ventana.
+- Los PMTiles responden a HTTP Range y las URLs respetan `basePath`.
+- TypeScript, build estático raíz/basePath, pytest, Ruff y formato aprueban.
+- La vista funciona sin WebGL 3D o sin la fuente Terrarium remota.
+
+### Risks
+
+- La tesela S2 967 de Open Buildings pesa aproximadamente 950 MB comprimida;
+  se descarga una vez y se procesa en bloques para los tres pilotos.
+- Vectorizar todos los viewsheds puede producir geometrías grandes; se usan
+  simplificación métrica y límites de tamaño auditados.
+- GDAL y el LOS muestreado usan algoritmos distintos; cualquier divergencia se
+  registra y la visualización nunca reemplaza el estado exacto del solver.
+- PMTiles requiere solicitudes HTTP Range; la validación local debe usar un
+  servidor compatible y no depender de `python -m http.server`.
+
+## Iteration: Censo 2024 y claridad cartográfica
+
+### Goal
+
+Reejecutar los tres pilotos con población rural oficial del Censo 2024 y
+convertir el mapa MapLibre en un instrumento legible, con jerarquía visual e
+iconografía cartográfica inequívoca.
+
+### Scope
+
+- Consumir la capa oficial `Zonas_Localidades_CPV24` del Visualizador
+  Geográfico INE, usando sólo registros `TIPO_LOC = LOCALIDAD` y el total de
+  personas `n_per`.
+- Cachear y materializar recortes reproducibles por ventana piloto, con URL,
+  fecha, ETag, CRS, campos y huellas en el manifiesto.
+- Mantener intactos `EXACT_CONNECTED`, ESU, LOS y la generación de candidatos;
+  la única entrada del modelo que cambia es la demanda poblacional.
+- Ejecutar los pilotos en directorios nuevos, comparar auditorías y promover
+  los resultados sólo después de validar geometrías, población y solución.
+- Reordenar las capas del mapa, reducir el ruido del relieve y los polígonos,
+  añadir símbolos de antena reconocibles y recuperar una lectura clara de
+  población, cobertura efectiva, rango nominal y red.
+- Revisar visualmente cada paso en escritorio y móvil durante la implementación.
+
+### Assumptions
+
+- El alcance sigue siendo población en localidades rurales; las zonas urbanas
+  del mismo archivo oficial no forman parte del problema modelado.
+- `n_per` es el total oficial de personas censadas por unidad territorial.
+- Las cifras de cobertura de 2017 son una línea base histórica. Las cifras de
+  2024 cambiarán y no deben forzarse para conservar el benchmark anterior.
+- El PMTiles oficial admite solicitudes HTTP Range y su zoom máximo conserva
+  geometría suficiente para estas ventanas piloto; los fragmentos se disuelven
+  por `GEOM_ID` antes de usarlos.
+
+### Steps
+
+1. Documentar el contrato de fuente y la migración en ADR 0021.
+2. Implementar descarga por rangos, decodificación MVT, disolución por
+   `GEOM_ID`, filtro rural y escritura de un GeoPackage/GeoJSON preparado.
+3. Añadir configuración explícita de edición censal y procedencia al manifiesto,
+   con pruebas unitarias del filtro, duplicados y control de divulgación.
+4. Generar recortes Censo 2024 para Biobío, Metropolitana y Yumbel, y auditar
+   conteos y población contra la fuente oficial.
+5. Reejecutar cada simulación sin tocar solver ni parámetros radioeléctricos;
+   regenerar capas `viz/` y paquetes públicos del frontend.
+6. Rediseñar la jerarquía del mapa: fondo neutro, límites tenues, cobertura
+   contenida, puntos con halo semántico, torre de antena y red prioritaria.
+7. Revisar los cuatro pasos y combinaciones de capas en navegador, ajustar
+   contraste y densidad, y comprobar los estados sin depender de la leyenda.
+8. Actualizar textos, fuentes, runbook y cifras que todavía declaren Censo 2017.
+
+### Validation
+
+- Todo nodo de demanda proviene de `TIPO_LOC = LOCALIDAD`, tiene `n_per >= 0`,
+  `GEOM_ID` único y punto representativo dentro de la ventana.
+- La suma y el conteo del recorte quedan registrados y son reproducibles desde
+  el ETag/URL oficial.
+- Las nuevas corridas declaran `Censo 2024`, conservan los parámetros de DEM,
+  agua, LOS y antenas, y terminan con una solución conectada válida.
+- Ruff, pytest, TypeScript, build estático raíz/basePath y validación de bundles
+  aprueban.
+- En 1920×1080, 1280×720 y 390×844 se distinguen antenas, población, rango,
+  cobertura LOS y red sin depender exclusivamente del color.
+- No quedan cadenas visibles que atribuyan las nuevas cifras al Censo 2017.
+
+### Risks
+
+- El archivo nacional de localidades pesa cerca de 253 MB; se deben leer sólo
+  teselas intersectantes y limitar reintentos para no saturar al servidor INE.
+- Una localidad puede cruzar varias teselas; no disolver por `GEOM_ID` duplicaría
+  población y geometría.
+- El control de divulgación puede producir valores nulos; se excluyen y auditan,
+  nunca se estiman silenciosamente.
+- La migración cambia nodos, pesos, candidatos anclados y métricas; los artefactos
+  2017 se conservan hasta que la comparación 2024 sea completa.

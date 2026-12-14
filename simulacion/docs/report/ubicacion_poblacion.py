@@ -114,8 +114,13 @@ def _candidatos(salida: Path, dem, ids: set[str]) -> list:
 def _demandas(salida: Path, dem) -> list[DemandNode]:
     """Localidades con su punto original, tal como las carga el pipeline."""
     frame = gpd.read_file(salida / "demand.geojson").to_crs(dem.crs)
-    # Misma regla que src/data/population.py: punto interior del polígono.
-    frame["demand_point"] = frame.geometry.representative_point()
+    points = gpd.read_file(salida / "demand_points.geojson").to_crs(dem.crs)
+    if points["id"].astype(str).duplicated().any():
+        raise ValueError(f"{salida.name}: demand_points contiene ids duplicados")
+    points_by_id = points.set_index(points["id"].astype(str)).geometry
+    frame["demand_point"] = frame["id"].astype(str).map(points_by_id)
+    if frame["demand_point"].isna().any():
+        raise ValueError(f"{salida.name}: faltan puntos de demanda exportados")
     nodos = []
     for _, fila in frame.iterrows():
         lonlat = gpd.GeoSeries([fila["demand_point"]], crs=dem.crs).to_crs(4326).iloc[0]
@@ -237,7 +242,7 @@ def medir(salida: Path, ghs: Path) -> dict:
     contraste = {
         "fuente": "GHS-POP R2023A, edición 2020, 100 m (JRC)",
         "ghs_poblacion_ventana": round(ghs_total, 1),
-        "subdere_poblacion_ventana": total,
+        "censo2024_poblacion_ventana": total,
         "ghs_poblacion_en_localidades": round(ghs_en_localidades, 1),
         "ghs_fraccion_fuera_de_localidades": round(
             1 - ghs_en_localidades / ghs_total, 4

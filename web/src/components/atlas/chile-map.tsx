@@ -1,22 +1,28 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type * as Leaflet from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { createRoot } from "react-dom/client";
+import { RadioTower } from "lucide-react";
+import type {
+  ExpressionSpecification,
+  GeoJSONSource,
+  Map as MapLibreMap,
+  MapLayerMouseEvent,
+  StyleSpecification,
+  Marker,
+} from "maplibre-gl";
+import type { SimulationLayers } from "@/components/atlas/simulation-layers";
 import {
   PILOTS,
-  formatNumber,
   type Pilot,
   type PilotId,
   type SimulationBundle,
 } from "@/lib/pilots";
 import { publicAsset } from "@/lib/utils";
-import type { SimulationLayers } from "@/components/atlas/simulation-layers";
 
 export type MapFocus = {
   center: [number, number];
   zoom: number;
-  /** Ventana de estudio [oeste, sur, este, norte]: vuela a encuadrar el área. */
   bounds?: [number, number, number, number];
 } | null;
 
@@ -28,96 +34,304 @@ export type MapZoomApi = {
   label: () => string;
 } | null;
 
+export type AntennaInspection = {
+  id: string;
+  population: number;
+  uniquePopulation: number;
+  connectedLinks: number;
+} | null;
+
 type ChileMapProps = {
   selectedId: string | null;
   onSelect: (pilot: Pilot) => void;
   focus: MapFocus;
   dimmed: boolean;
-  /** Puntos de localidades por piloto: [lon, lat, población, estado] —
-   *  estado: 0 sin alcance · 1 alcanzable · 2 cubierta (motor exacto) */
   dots: Partial<Record<PilotId, SimulationBundle["localities"]>> | null;
-  /** Piloto en modo simulación (también durante el vuelo de aproximación). */
   simPilot: Pilot | null;
-  /** Paquete de simulación activo: define las capas a renderizar. */
   simBundle: SimulationBundle | null;
-  /** Paso de la secuencia: 0 localidades · 1 candidatas · 2 cobertura · 3 solución. */
   simStep: number;
-  /** Capas analíticas que la persona mantiene visibles. */
   simLayers: SimulationLayers;
-  /** API de zoom del mapa para los controles del panel de simulación. */
   zoomApi: { current: MapZoomApi };
   onZoomChange?: (zoom: number) => void;
+  onAntennaSelect?: (inspection: AntennaInspection) => void;
 };
 
-/** Anillo en formato [lat, lng] para Leaflet. */
-const ring = (pts: [number, number][]): [number, number][] =>
-  pts.map(([lon, lat]) => [lat, lon]);
+type GeoJson = GeoJSON.FeatureCollection<GeoJSON.Geometry, GeoJSON.GeoJsonProperties>;
+type AntennaMarker = { marker: Marker; element: HTMLButtonElement };
 
-/** Vista completa del país. */
-const OVERVIEW_BOUNDS: Leaflet.LatLngBoundsExpression = [
-  [-57.0, -77.0],
-  [-17.0, -66.0],
+const EMPTY: GeoJson = { type: "FeatureCollection", features: [] };
+const OVERVIEW_BOUNDS: [[number, number], [number, number]] = [
+  [-77, -57],
+  [-66, -17],
 ];
-
-const TILE_URL = "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png";
+const TERRARIUM =
+  "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
 const ATLAS_MIN_ZOOM = 4;
 const ATLAS_MAX_ZOOM = 7;
 const SIMULATION_MAX_ZOOM = 15;
 
-/** Separación editorial en la vista país. Se aplica en píxeles y se desvanece
- * al acercarse: las líneas guía conservan la referencia geográfica real. */
-const OVERVIEW_MARKER_OFFSETS: Partial<Record<PilotId, [number, number]>> = {
-  yumbel: [-18, -28],
-  biobio: [24, 30],
-};
+let protocolsReady = false;
+let contourTileUrl: string | null = null;
 
-function overviewOffsetFactor(zoom: number) {
-  return Math.max(0, Math.min(1, (8.25 - zoom) / 1.75));
+const statusColor: ExpressionSpecification = [
+  "match",
+  ["get", "status"],
+  2,
+  "#10B981",
+  1,
+  "#F59E0B",
+  "#F43F5E",
+];
+
+function featureCollection(
+  features: GeoJSON.Feature<GeoJSON.Geometry, GeoJSON.GeoJsonProperties>[],
+): GeoJson {
+  return { type: "FeatureCollection", features };
 }
 
-/* metadatos de las capas de simulación */
-type LocMeta = {
-  marker: Leaflet.CircleMarker;
-  pop: number;
-  status: number;
-  r: number;
-};
+function setData(map: MapLibreMap, id: string, data: GeoJSON.GeoJSON) {
+  const source = map.getSource(id) as GeoJSONSource | undefined;
+  if (source) source.setData(data);
+  else map.addSource(id, { type: "geojson", data });
+}
 
-type CandMeta = {
-  marker: Leaflet.Marker;
-  rho: Leaflet.Circle;
-  sel: boolean;
-};
+function setVisible(map: MapLibreMap, ids: string[], visible: boolean) {
+  for (const id of ids) {
+    if (map.getLayer(id)) {
+      map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+    }
+  }
+}
 
-type SimData = {
-  bundle: SimulationBundle;
-  canvas: Leaflet.Canvas;
-  gVeil: Leaflet.LayerGroup;
-  veil: Leaflet.Rectangle;
-  gLoc: Leaflet.LayerGroup;
-  gHalo: Leaflet.LayerGroup;
-  gCand: Leaflet.LayerGroup;
-  gRho: Leaflet.LayerGroup;
-  gCov: Leaflet.LayerGroup;
-  gCovSel: Leaflet.LayerGroup;
-  gConn: Leaflet.LayerGroup;
-  locs: LocMeta[];
-  cands: CandMeta[];
-};
+function addSimulationLayers(map: MapLibreMap) {
+  const add = (layer: Parameters<MapLibreMap["addLayer"]>[0]) => {
+    if (!map.getLayer(layer.id)) map.addLayer(layer);
+  };
 
-/** Re composición tras cambios masivos de capas: Chromium a veces presenta
- *  marcos obsoletos del canvas/svg (texturas GPU viejas). Forzar el
- *  re-composite promoviendo el CONTENEDOR del mapa (una única capa GPU):
- *  teselas y datos quedan en la misma capa y no pueden desincronizarse
- *  entre sí. Promover canvas/svg individuales con translateZ desincronizaba
- *  los puntos respecto de las teselas durante el arrastre (los puntos
- *  "se movían de lugar y luego se re acomodaban" al soltar). */
-function recompositeOverlay(map: Leaflet.Map) {
-  const container = map.getContainer();
-  container.style.transform = "translateZ(0)";
-  window.setTimeout(() => {
-    container.style.transform = "";
-  }, 250);
+  add({
+    id: "sim-locality-fill",
+    type: "fill",
+    source: "sim-locality-polygons",
+    paint: {
+      "fill-color": [
+        "match",
+        ["get", "coverage_status"],
+        "covered",
+        "#10B981",
+        "reachable_uncovered",
+        "#F59E0B",
+        "out_of_reach",
+        "#F43F5E",
+        "#64748B",
+      ],
+      "fill-opacity": 0.035,
+    },
+  });
+  add({
+    id: "sim-locality-outline",
+    type: "line",
+    source: "sim-locality-polygons",
+    paint: {
+      "line-color": "#94A3B8",
+      "line-width": 0.65,
+      "line-opacity": 0.2,
+    },
+  });
+  add({
+    id: "sim-density",
+    type: "fill",
+    source: "sim-density-source",
+    paint: {
+      "fill-color": [
+        "interpolate",
+        ["linear"],
+        ["get", "pop_count"],
+        0,
+        "#FEF3C7",
+        10,
+        "#F59E0B",
+        100,
+        "#B91C1C",
+      ],
+      "fill-opacity": 0.42,
+      "fill-outline-color": "rgba(255,255,255,0.08)",
+    },
+  });
+  add({
+    id: "sim-nominal",
+    type: "line",
+    source: "sim-nominal-source",
+    paint: {
+      "line-color": "#E2E8F0",
+      "line-width": 1.15,
+      "line-opacity": 0.55,
+      "line-dasharray": [3, 3],
+    },
+  });
+  add({
+    id: "sim-viewshed-union",
+    type: "fill",
+    source: "sim-viewshed-union-source",
+    paint: { "fill-color": "#10B981", "fill-opacity": 0.13 },
+  });
+  add({
+    id: "sim-viewshed-union-outline",
+    type: "line",
+    source: "sim-viewshed-union-source",
+    // La geometría LOS conserva muchos huecos pequeños del relieve. Un
+    // borde intenso en cada anillo produce una retícula visual; el relleno
+    // comunica la cobertura y este trazo queda sólo como referencia sutil.
+    paint: { "line-color": "#6EE7B7", "line-width": 0.55, "line-opacity": 0.18 },
+  });
+  add({
+    id: "sim-viewshed-selected",
+    type: "fill",
+    source: "sim-viewshed-source",
+    filter: ["==", ["get", "antenna_id"], ""],
+    paint: { "fill-color": "#34D399", "fill-opacity": 0.24 },
+  });
+  add({
+    id: "sim-coverage-links",
+    type: "line",
+    source: "sim-coverage-source",
+    paint: { "line-color": "#FDE68A", "line-width": 0.6, "line-opacity": 0.14 },
+  });
+  add({
+    id: "sim-network-redundant",
+    type: "line",
+    source: "sim-network-source",
+    filter: [
+      "all",
+      ["==", ["get", "feature_type"], "link"],
+      ["==", ["get", "is_mst"], 0],
+    ],
+    paint: {
+      "line-color": "#FB7185",
+      "line-width": 1.3,
+      "line-opacity": 0.48,
+      "line-dasharray": [2, 2],
+    },
+  });
+  add({
+    id: "sim-network-glow",
+    type: "line",
+    source: "sim-network-source",
+    filter: [
+      "all",
+      ["==", ["get", "feature_type"], "link"],
+      ["==", ["get", "is_mst"], 1],
+    ],
+    paint: { "line-color": "#FB7185", "line-width": 5, "line-opacity": 0.12 },
+  });
+  add({
+    id: "sim-network-mst",
+    type: "line",
+    source: "sim-network-source",
+    filter: [
+      "all",
+      ["==", ["get", "feature_type"], "link"],
+      ["==", ["get", "is_mst"], 1],
+    ],
+    paint: { "line-color": "#FDA4AF", "line-width": 2.4, "line-opacity": 0.92 },
+  });
+  add({
+    id: "sim-unique-localities",
+    type: "line",
+    source: "sim-locality-polygons",
+    filter: ["==", ["get", "serving_antennas"], ""],
+    paint: { "line-color": "#FFFFFF", "line-width": 2.3, "line-opacity": 0.95 },
+  });
+  add({
+    id: "sim-localities",
+    type: "circle",
+    source: "sim-locality-points",
+    paint: {
+      "circle-color": statusColor,
+      "circle-radius": [
+        "interpolate",
+        ["linear"],
+        ["sqrt", ["max", 1, ["get", "population"]]],
+        1,
+        3,
+        40,
+        8.5,
+      ],
+      "circle-opacity": ["match", ["get", "status"], 0, 0.72, 0.96],
+      "circle-stroke-color": [
+        "match",
+        ["get", "status"],
+        1,
+        "#FEF3C7",
+        0,
+        "#FFE4E6",
+        "#ECFDF5",
+      ],
+      "circle-stroke-width": ["match", ["get", "status"], 1, 2.2, 0, 1.2, 1.5],
+    },
+  });
+  add({
+    id: "sim-candidates",
+    type: "circle",
+    source: "sim-candidate-source",
+    paint: {
+      "circle-radius": ["match", ["get", "selected"], 1, 6, 3.5],
+      "circle-color": ["match", ["get", "selected"], 1, "#F43F5E", "#E2E8F0"],
+      "circle-opacity": ["match", ["get", "selected"], 1, 1, 0.72],
+      "circle-stroke-color": "#0F172A",
+      "circle-stroke-width": 1.2,
+    },
+  });
+  add({
+    id: "sim-antennas",
+    type: "circle",
+    source: "sim-network-source",
+    filter: ["==", ["get", "feature_type"], "antenna"],
+    paint: {
+      "circle-radius": 9,
+      "circle-color": "#BE123C",
+      "circle-stroke-color": "#FFF1F2",
+      "circle-stroke-width": 2.5,
+      "circle-opacity": 0,
+      "circle-stroke-opacity": 0,
+    },
+  });
+}
+
+function inspectAntenna(
+  map: MapLibreMap,
+  properties: GeoJSON.GeoJsonProperties | null | undefined,
+  antennaRef: React.MutableRefObject<ChileMapProps["onAntennaSelect"]>,
+) {
+  const id = String(properties?.antenna_id ?? "");
+  if (!id) return;
+  map.setFilter("sim-viewshed-selected", ["==", ["get", "antenna_id"], id]);
+  map.setFilter("sim-unique-localities", [
+    "all",
+    ["==", ["get", "serving_count"], 1],
+    ["==", ["get", "serving_antennas"], id],
+  ]);
+  if (map.getLayer("sim-buildings-unique")) {
+    map.setFilter("sim-buildings-unique", [
+      "all",
+      ["==", ["get", "serving_count"], 1],
+      ["==", ["get", "serving_antennas"], id],
+    ]);
+  }
+  setVisible(map, ["sim-viewshed-union", "sim-viewshed-union-outline"], false);
+  setVisible(map, ["sim-network-redundant"], true);
+  setVisible(map, ["sim-viewshed-selected", "sim-unique-localities"], true);
+  antennaRef.current?.({
+    id,
+    population: Number(properties?.population ?? 0),
+    uniquePopulation: Number(properties?.unique_population ?? 0),
+    connectedLinks: Number(properties?.connected_links ?? 0),
+  });
+}
+
+async function readGeoJson(url: string): Promise<GeoJSON.GeoJSON> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${response.status} ${url}`);
+  return response.json() as Promise<GeoJSON.GeoJSON>;
 }
 
 export function ChileMap({
@@ -132,625 +346,732 @@ export function ChileMap({
   simLayers,
   zoomApi,
   onZoomChange,
+  onAntennaSelect,
 }: ChileMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<Leaflet.Map | null>(null);
-  const leafletRef = useRef<typeof Leaflet | null>(null);
-  const markersRef = useRef<Record<string, Leaflet.Marker>>({});
-  const markerGuidesRef = useRef<Record<string, Leaflet.Polyline>>({});
-  /** capa de atlas (marcadores de pilotos + puntos de localidades) */
-  const atlasLayerRef = useRef<Leaflet.LayerGroup | null>(null);
-  const simDataRef = useRef<SimData | null>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const antennaMarkersRef = useRef<AntennaMarker[]>([]);
   const onSelectRef = useRef(onSelect);
-  onSelectRef.current = onSelect;
-  const onZoomRef = useRef(onZoomChange);
-  onZoomRef.current = onZoomChange;
-  const firstFocusRun = useRef(true);
-  /** true cuando el mapa ya está inicializado (evita la carrera con la carga de datos) */
+  const antennaRef = useRef(onAntennaSelect);
   const [mapReady, setMapReady] = useState(false);
+  onSelectRef.current = onSelect;
+  antennaRef.current = onAntennaSelect;
 
-  /* ── inicialización del mapa ─────────────────────────────────── */
   useEffect(() => {
     let cancelled = false;
-    let resizeObserver: ResizeObserver | null = null;
+    let observer: ResizeObserver | null = null;
     void (async () => {
-      const mod = await import("leaflet");
-      const L = ((mod.default ?? mod) as typeof Leaflet) ?? mod;
+      const maplibregl = await import("maplibre-gl");
+      const [{ Protocol }, contour] = await Promise.all([
+        import("pmtiles"),
+        import("maplibre-contour"),
+      ]);
       if (cancelled || !containerRef.current || mapRef.current) return;
-      leafletRef.current = L;
+      maplibregl.setWorkerUrl(
+        new URL(
+          "maplibre-gl/dist/maplibre-gl-worker.mjs",
+          import.meta.url,
+        ).toString(),
+      );
+      if (!protocolsReady) {
+        maplibregl.addProtocol("pmtiles", new Protocol().tile);
+        const dem = new contour.default.DemSource({
+          id: "austral-dem",
+          url: TERRARIUM,
+          encoding: "terrarium",
+          minzoom: 0,
+          maxzoom: 14,
+          worker: true,
+          cacheSize: 80,
+        });
+        dem.setupMaplibre(maplibregl);
+        contourTileUrl = dem.contourProtocolUrl({
+          thresholds: {
+            8: [250, 1000],
+            11: [100, 500],
+            13: [50, 250],
+            14: [50, 250],
+          },
+          contourLayer: "contours",
+          elevationKey: "ele",
+          levelKey: "level",
+        });
+        protocolsReady = true;
+      }
 
-      const styles = getComputedStyle(document.documentElement);
-      const night = styles.getPropertyValue("--night").trim() || "#0c0e2a";
-      const signal = styles.getPropertyValue("--signal").trim() || "#eee9d8";
-
-      const map = L.map(containerRef.current, {
-        zoomControl: false,
-        attributionControl: false,
+      const style: StyleSpecification = {
+        version: 8,
+        sources: {
+          "terrarium-dem": {
+            type: "raster-dem",
+            tiles: [TERRARIUM],
+            encoding: "terrarium",
+            tileSize: 256,
+            maxzoom: 15,
+            attribution: "Elevation Tiles / AWS Terrain Tiles",
+          },
+          "hillshade-dem": {
+            type: "raster-dem",
+            tiles: [TERRARIUM],
+            encoding: "terrarium",
+            tileSize: 256,
+            maxzoom: 15,
+          },
+        },
+        layers: [
+          {
+            id: "background",
+            type: "background",
+            paint: { "background-color": "#111827" },
+          },
+          {
+            id: "hillshade",
+            type: "hillshade",
+            source: "hillshade-dem",
+            paint: {
+              "hillshade-shadow-color": "#111827",
+              "hillshade-highlight-color": "#94A3B8",
+              "hillshade-accent-color": "#334155",
+              "hillshade-exaggeration": 0.3,
+            },
+          },
+        ],
+      };
+      const map = new maplibregl.Map({
+        container: containerRef.current,
+        style,
+        bounds: OVERVIEW_BOUNDS,
+        fitBoundsOptions: { padding: 24 },
         minZoom: ATLAS_MIN_ZOOM,
         maxZoom: ATLAS_MAX_ZOOM,
-        maxBounds: OVERVIEW_BOUNDS,
-        maxBoundsViscosity: 1,
-        zoomSnap: 1,
-        zoomDelta: 1,
-        wheelPxPerZoomLevel: 120,
-        doubleClickZoom: false,
-        scrollWheelZoom: true,
+        attributionControl: { compact: true },
+        cooperativeGestures: false,
+        pitchWithRotate: true,
+        dragRotate: true,
+      });
+      map.doubleClickZoom.disable();
+      map.scrollZoom.setWheelZoomRate(1 / 650);
+      map.touchZoomRotate.disableRotation();
+      map.on("error", (event) => {
+        const message = event.error?.message ?? "error desconocido";
+        if (message.includes("fetchContourTile")) {
+          console.warn(`MapLibre contours: ${message}`);
+        } else {
+          console.error(`MapLibre: ${message}`);
+        }
       });
       mapRef.current = map;
-      map.fitBounds(OVERVIEW_BOUNDS, { animate: false });
-      resizeObserver = new ResizeObserver(() => map.invalidateSize({ pan: false }));
-      resizeObserver.observe(containerRef.current);
+      observer = new ResizeObserver(() => map.resize());
+      observer.observe(containerRef.current);
 
-      /* teselas topográficas (estilo tipo Tracestrack Topo) */
-      L.tileLayer(TILE_URL, {
-        subdomains: "abc",
-        maxZoom: 17,
-        className: "atlas-tiles",
-      }).addTo(map);
-
-      /* capa de atlas: marcadores de pilotos + puntos de localidades.
-         Se oculta completa durante la simulación para dejar sus capas. */
-      atlasLayerRef.current = L.layerGroup().addTo(map);
-
-      /* pane propio entre teselas (200) y datos (400): velo nocturno de la
-         simulación — oscurece el mapa base SIN apagar los datos */
-      const veilPane = map.createPane("simVeilPane");
-      veilPane.style.zIndex = "300";
-      veilPane.style.pointerEvents = "none";
-
-      /* silueta de Chile (Natural Earth, con islas): máscara + contorno.
-         Todo el mundo queda en "noche", salvo Chile (agujeros de la máscara). */
-      const chile = (await fetch(publicAsset("/data/chile.json")).then((r) => r.json())) as {
-        geometry: {
-          type: "Polygon" | "MultiPolygon";
-          coordinates: [number, number][][][] | [number, number][][][][];
-        };
-      };
-      const polygons: [number, number][][][][] =
-        chile.geometry.type === "Polygon"
-          ? [chile.geometry.coordinates as unknown as [number, number][][][]]
-          : (chile.geometry.coordinates as [number, number][][][][]);
-      const WORLD_RING: [number, number][] = [
-        [-85, -180],
-        [-85, 180],
-        [85, 180],
-        [85, -180],
-      ];
-      const chileRings = polygons.flatMap((poly) =>
-        poly.map((r) => ring(r as unknown as [number, number][])),
-      );
-      L.polygon([WORLD_RING, ...chileRings], {
-        stroke: false,
-        fillColor: night,
-        fillOpacity: 1,
-        interactive: false,
-      }).addTo(map);
-      for (const rings of polygons) {
-        for (const r of rings as unknown as [number, number][][]) {
-          L.polygon(ring(r), {
-            fill: false,
-            color: signal,
-            weight: 1.2,
-            opacity: 0.55,
-            interactive: false,
-          }).addTo(map);
+      map.on("load", async () => {
+        if (cancelled) return;
+        if (contourTileUrl) {
+          map.addSource("contours", {
+            type: "vector",
+            tiles: [contourTileUrl],
+            maxzoom: 14,
+          });
+          map.addLayer({
+            id: "contour-lines",
+            type: "line",
+            source: "contours",
+            "source-layer": "contours",
+            paint: {
+              "line-color": "rgba(148,163,184,0.2)",
+              "line-width": ["match", ["get", "level"], 1, 0.9, 0.4],
+            },
+          });
+          map.addLayer({
+            id: "contour-labels",
+            type: "symbol",
+            source: "contours",
+            "source-layer": "contours",
+            filter: [">", ["get", "level"], 0],
+            minzoom: 10,
+            layout: {
+              "symbol-placement": "line",
+              "text-size": 9,
+              "text-field": ["concat", ["to-string", ["get", "ele"]], " m"],
+            },
+            paint: {
+              "text-color": "#CBD5E1",
+              "text-halo-color": "rgba(15,23,42,0.9)",
+              "text-halo-width": 1,
+            },
+          });
         }
-      }
-
-      /* puntos de interés pulsantes (pilotos) */
-      for (const pilot of PILOTS) {
-        const truePosition: Leaflet.LatLngExpression = [pilot.center[1], pilot.center[0]];
-        const guide = L.polyline([truePosition, truePosition], {
-          color: signal,
-          weight: 1,
-          opacity: 0,
-          dashArray: "2 4",
-          interactive: false,
-          className: "atlas-marker-guide",
-        }).addTo(atlasLayerRef.current);
-        const marker = L.marker([pilot.center[1], pilot.center[0]], {
-          icon: L.divIcon({
-            className: "atlas-marker-outer",
-            html: `<div class="atlas-marker ${pilot.labelSide === "abajo" ? "side-abajo" : ""}" data-id="${pilot.id}"><span class="atlas-marker-halo"></span><span class="atlas-marker-core"></span><span class="atlas-marker-label">${pilot.name}</span></div>`,
-            iconSize: [22, 22],
-            iconAnchor: [11, 11],
-          }),
-          keyboard: true,
-          title: pilot.name,
-          alt: `${pilot.name}: abrir carta de impacto social`,
+        const chile = await readGeoJson(publicAsset("/data/chile.json"));
+        setData(map, "chile", chile);
+        map.addLayer({
+          id: "chile-outline",
+          type: "line",
+          source: "chile",
+          paint: {
+            "line-color": "#F8FAFC",
+            "line-width": 1.2,
+            "line-opacity": 0.7,
+          },
         });
-        marker.on("click", () => onSelectRef.current(pilot));
-        marker.addTo(atlasLayerRef.current);
-        markersRef.current[pilot.id] = marker;
-        markerGuidesRef.current[pilot.id] = guide;
-      }
 
-      const positionPilotMarkers = () => {
-        const factor = overviewOffsetFactor(map.getZoom());
-        for (const pilot of PILOTS) {
-          const marker = markersRef.current[pilot.id];
-          const guide = markerGuidesRef.current[pilot.id];
-          if (!marker || !guide) continue;
-          const truePosition = L.latLng(pilot.center[1], pilot.center[0]);
-          const [offsetX, offsetY] = OVERVIEW_MARKER_OFFSETS[pilot.id] ?? [0, 0];
-          const displayPoint = map
-            .latLngToLayerPoint(truePosition)
-            .add(L.point(offsetX * factor, offsetY * factor));
-          const displayPosition = map.layerPointToLatLng(displayPoint);
-          marker.setLatLng(displayPosition);
-          guide.setLatLngs([truePosition, displayPosition]);
-          guide.setStyle({ opacity: factor * 0.72 });
+        const pilots = featureCollection(
+          PILOTS.map((pilot) => ({
+            type: "Feature",
+            geometry: { type: "Point", coordinates: pilot.center },
+            properties: { id: pilot.id, name: pilot.name },
+          })),
+        );
+        setData(map, "pilots", pilots);
+        map.addLayer({
+          id: "pilot-halo",
+          type: "circle",
+          source: "pilots",
+          filter: ["==", ["get", "id"], "metropolitana"],
+          paint: {
+            "circle-radius": 13,
+            "circle-color": "#F8FAFC",
+            "circle-opacity": 0.16,
+          },
+        });
+        map.addLayer({
+          id: "pilot-points",
+          type: "circle",
+          source: "pilots",
+          filter: ["==", ["get", "id"], "metropolitana"],
+          paint: {
+            "circle-radius": 5,
+            "circle-color": "#F8FAFC",
+            "circle-stroke-color": "#0F172A",
+            "circle-stroke-width": 1.5,
+          },
+        });
+        // Yumbel y Biobío colapsan sobre el mismo píxel a escala país.
+        // Capas separadas permiten desplazar cada símbolo sin cambiar la
+        // coordenada real usada para abrir y encuadrar la simulación.
+        for (const [id, translate] of [
+          ["yumbel", [-16, -10]],
+          ["biobio", [16, 10]],
+        ] as const) {
+          map.addLayer({
+            id: `pilot-halo-${id}`,
+            type: "circle",
+            source: "pilots",
+            filter: ["==", ["get", "id"], id],
+            paint: {
+              "circle-radius": 13,
+              "circle-color": "#F8FAFC",
+              "circle-opacity": 0.16,
+              "circle-translate": [...translate],
+              "circle-translate-anchor": "viewport",
+            },
+          });
+          map.addLayer({
+            id: `pilot-points-${id}`,
+            type: "circle",
+            source: "pilots",
+            filter: ["==", ["get", "id"], id],
+            paint: {
+              "circle-radius": 5,
+              "circle-color": "#F8FAFC",
+              "circle-stroke-color": "#0F172A",
+              "circle-stroke-width": 1.5,
+              "circle-translate": [...translate],
+              "circle-translate-anchor": "viewport",
+            },
+          });
         }
-      };
-      positionPilotMarkers();
-      map.on("zoom move", positionPilotMarkers);
+        map.addLayer({
+          id: "pilot-labels",
+          type: "symbol",
+          source: "pilots",
+          layout: {
+            "text-field": ["get", "name"],
+            "text-size": 11,
+            "text-anchor": [
+              "match",
+              ["get", "id"],
+              "yumbel",
+              "bottom-right",
+              "biobio",
+              "top-left",
+              "left",
+            ],
+            "text-offset": [
+              "match",
+              ["get", "id"],
+              "yumbel",
+              ["literal", [-1.2, -1.4]],
+              "biobio",
+              ["literal", [1.2, 1.4]],
+              ["literal", [1.1, 0]],
+            ],
+          },
+          paint: {
+            "text-color": "#F8FAFC",
+            "text-halo-color": "#0F172A",
+            "text-halo-width": 1.5,
+          },
+        });
+        const selectPilot = (event: MapLayerMouseEvent) => {
+          const id = event.features?.[0]?.properties?.id as string | undefined;
+          const pilot = PILOTS.find((item) => item.id === id);
+          if (pilot) onSelectRef.current(pilot);
+        };
+        for (const layer of [
+          "pilot-points",
+          "pilot-points-yumbel",
+          "pilot-points-biobio",
+        ]) {
+          map.on("click", layer, selectPilot);
+          map.on("mouseenter", layer, () => {
+            map.getCanvas().style.cursor = "pointer";
+          });
+          map.on("mouseleave", layer, () => {
+            map.getCanvas().style.cursor = "";
+          });
+        }
 
-      const changeZoom = (direction: -1 | 1) => {
-        const activeMap = mapRef.current;
-        if (!activeMap) return;
-        const current = activeMap.getZoom();
-        const target = direction > 0 ? Math.floor(current) + 1 : Math.ceil(current) - 1;
-        const clamped = Math.max(activeMap.getMinZoom(), Math.min(activeMap.getMaxZoom(), target));
-        if (clamped !== current) activeMap.setZoom(clamped, { animate: true });
-      };
-      zoomApi.current = {
-        zoomIn: () => changeZoom(1),
-        zoomOut: () => changeZoom(-1),
-        canZoomIn: () => map.getZoom() < map.getMaxZoom() - 0.01,
-        canZoomOut: () => map.getZoom() > map.getMinZoom() + 0.01,
-        label: () => {
-          const minimum = map.getMinZoom();
-          const maximum = map.getMaxZoom();
-          const current = Math.max(minimum, Math.min(maximum, Math.round(map.getZoom())));
-          return `NIVEL ${current - minimum + 1} DE ${maximum - minimum + 1}`;
-        },
-      };
-      map.on("zoomend", () => onZoomRef.current?.(map.getZoom()));
-      onZoomRef.current?.(map.getZoom());
-
-      setMapReady(true);
+        for (const source of [
+          "atlas-dots",
+          "sim-locality-polygons",
+          "sim-density-source",
+          "sim-nominal-source",
+          "sim-viewshed-union-source",
+          "sim-viewshed-source",
+          "sim-coverage-source",
+          "sim-network-source",
+          "sim-locality-points",
+          "sim-candidate-source",
+        ]) {
+          setData(map, source, EMPTY);
+        }
+        map.addLayer({
+          id: "atlas-dots",
+          type: "circle",
+          source: "atlas-dots",
+          paint: {
+            "circle-radius": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              4,
+              1.4,
+              7,
+              3.4,
+            ],
+            "circle-color": "#F8FAFC",
+            "circle-opacity": 0.48,
+          },
+        });
+        addSimulationLayers(map);
+        map.on("click", "sim-antennas", (event: MapLayerMouseEvent) => {
+          inspectAntenna(map, event.features?.[0]?.properties, antennaRef);
+        });
+        map.on("mouseenter", "sim-antennas", () => {
+          map.getCanvas().style.cursor = "pointer";
+        });
+        map.on("mouseleave", "sim-antennas", () => {
+          map.getCanvas().style.cursor = "";
+        });
+        zoomApi.current = {
+          zoomIn: () => map.zoomIn({ duration: 250 }),
+          zoomOut: () => map.zoomOut({ duration: 250 }),
+          canZoomIn: () => map.getZoom() < map.getMaxZoom() - 0.01,
+          canZoomOut: () => map.getZoom() > map.getMinZoom() + 0.01,
+          label: () => {
+            const min = map.getMinZoom();
+            const max = map.getMaxZoom();
+            const value = Math.round(map.getZoom());
+            return `NIVEL ${value - min + 1} DE ${max - min + 1}`;
+          },
+        };
+        map.on("zoomend", () => onZoomChange?.(map.getZoom()));
+        setMapReady(true);
+      });
     })();
-
     return () => {
       cancelled = true;
-      resizeObserver?.disconnect();
+      observer?.disconnect();
+      for (const item of antennaMarkersRef.current) {
+        item.marker.remove();
+      }
+      antennaMarkersRef.current = [];
       zoomApi.current = null;
-      markerGuidesRef.current = {};
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [onZoomChange, zoomApi]);
 
-  /* ── vuelo al punto / regreso a la vista general ─────────────── */
   useEffect(() => {
     const map = mapRef.current;
-    const L = leafletRef.current;
-    if (!map || !L) return;
-    if (firstFocusRun.current) {
-      firstFocusRun.current = false;
-      if (!focus) return;
-    }
-    if (focus) {
-      map.stop();
-      map.setMinZoom(ATLAS_MIN_ZOOM);
-      map.setMaxZoom(SIMULATION_MAX_ZOOM);
-      map.setMaxBounds(OVERVIEW_BOUNDS);
-      if (focus.bounds) {
-        const [w, s, e, n] = focus.bounds;
-        const bounds = L.latLngBounds([s, w], [n, e]);
-        let settled = false;
-        const settleFlight = () => {
-          if (settled || mapRef.current !== map) return;
-          settled = true;
-          const baseZoom = Math.round(map.getZoom());
-          const minimum = Math.max(7, baseZoom - 1);
-          const maximum = Math.min(SIMULATION_MAX_ZOOM, baseZoom + 2);
-          map.setMinZoom(minimum);
-          map.setMaxZoom(maximum);
-          map.setMaxBounds(bounds.pad(0.18));
-          const current = Math.max(minimum, Math.min(maximum, baseZoom));
-          if (map.getZoom() !== current) map.setZoom(current, { animate: false });
-          onZoomRef.current?.(current);
-          recompositeOverlay(map);
-        };
-        map.once("moveend", settleFlight);
-        map.flyToBounds(
-          [
-            [s, w],
-            [n, e],
-          ],
-          {
-            duration: 1.05,
-            easeLinearity: 0.3,
-            maxZoom: Math.round(focus.zoom),
-          },
-        );
-        const fallback = window.setTimeout(settleFlight, 1400);
-        return () => {
-          window.clearTimeout(fallback);
-          map.off("moveend", settleFlight);
-        };
-      } else {
-        map.flyTo([focus.center[1], focus.center[0]], Math.round(focus.zoom), {
-          duration: 1.05,
-          easeLinearity: 0.3,
-        });
-      }
-    } else {
-      /* restaurar límites del atlas ANTES de volar de regreso: si el vuelo
-         parte con el minZoom de la simulación (p. ej. 11), queda clamp */
-      map.stop();
-      map.setMinZoom(ATLAS_MIN_ZOOM);
-      map.setMaxZoom(ATLAS_MAX_ZOOM);
-      map.setMaxBounds(OVERVIEW_BOUNDS);
-      map.flyToBounds(OVERVIEW_BOUNDS, { duration: 0.85, maxZoom: ATLAS_MAX_ZOOM });
-    }
-  }, [focus, mapReady]);
-
-  /* ── estado visual del punto seleccionado ────────────────────── */
-  useEffect(() => {
-    for (const [id, marker] of Object.entries(markersRef.current)) {
-      marker
-        .getElement()
-        ?.querySelector(".atlas-marker")
-        ?.classList.toggle("is-selected", id === selectedId);
-    }
-  }, [selectedId]);
-
-  /* ── puntos de localidades de los pilotos (capa del atlas) ───── */
-  useEffect(() => {
-    const L = leafletRef.current;
-    const map = mapRef.current;
-    const atlas = atlasLayerRef.current;
-    if (!L || !map || !atlas) return;
-    if (!dots) return;
-    const styles = getComputedStyle(document.documentElement);
-    const hot = styles.getPropertyValue("--signal-hot").trim() || "#f5f1e2";
-    const soft = styles.getPropertyValue("--signal").trim() || "#eee9d8";
-    const night = styles.getPropertyValue("--night").trim() || "#0c0e2a";
-    for (const points of Object.values(dots)) {
-      if (!points) continue;
-      for (const [lon, lat, pop, status] of points) {
-        const covered = status === 2;
-        const reachable = status === 1;
-        const radius =
-          (covered ? 2.2 : 1.6) + (covered ? 2.8 : 2.0) * Math.min(1, Math.sqrt(pop || 1) / 34);
-        L.circleMarker([lat, lon], {
-          radius,
-          stroke: true,
-          color: night,
-          weight: covered ? 1.1 : 0.8,
-          opacity: 0.55,
-          fillColor: covered ? hot : reachable ? soft : "#ffffff",
-          fillOpacity: covered ? 0.95 : reachable ? 0.5 : 0.2,
-          interactive: false,
-        }).addTo(atlas);
+    if (!mapReady || !map) return;
+    const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
+    if (dots) {
+      for (const values of Object.values(dots)) {
+        for (const [longitude, latitude, population, status] of values ?? []) {
+          features.push({
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [longitude, latitude] },
+            properties: { population, status },
+          });
+        }
       }
     }
+    setData(map, "atlas-dots", featureCollection(features));
   }, [dots, mapReady]);
 
-  /* ── construcción de las capas de simulación (por paquete) ───── */
   useEffect(() => {
-    const L = leafletRef.current;
     const map = mapRef.current;
-    if (!L || !map) return;
-
-    /* limpiar capas anteriores */
-    const prev = simDataRef.current;
-    if (prev) {
-      for (const g of [
-        prev.gVeil,
-        prev.gLoc,
-        prev.gHalo,
-        prev.gCand,
-        prev.gRho,
-        prev.gCov,
-        prev.gCovSel,
-        prev.gConn,
-      ]) {
-        map.removeLayer(g);
-      }
-      prev.canvas.remove();
-      simDataRef.current = null;
+    if (!mapReady || !map) return;
+    if (simPilot) {
+      // Al entrar, ampliar primero el techo: el nuevo mínimo (8) supera el
+      // maxZoom del atlas (7).
+      map.setMaxZoom(SIMULATION_MAX_ZOOM);
+      map.setMinZoom(8);
+    } else {
+      // Al salir se aplica el orden inverso. Bajar maxZoom a 7 mientras el
+      // minZoom aún vale 8 provoca una excepción en MapLibre.
+      map.setMinZoom(ATLAS_MIN_ZOOM);
+      map.setMaxZoom(ATLAS_MAX_ZOOM);
     }
-    if (!simBundle) return;
+    if (focus?.bounds) {
+      map.fitBounds(
+        [
+          [focus.bounds[0], focus.bounds[1]],
+          [focus.bounds[2], focus.bounds[3]],
+        ],
+        {
+          padding: { top: 55, right: 55, bottom: 55, left: 360 },
+          maxZoom: 12.5,
+          duration: 1050,
+          pitch: 38,
+          bearing: -8,
+        },
+      );
+      map.setTerrain({ source: "terrarium-dem", exaggeration: 1.3 });
+    } else {
+      map.setTerrain(null);
+      map.fitBounds(OVERVIEW_BOUNDS, {
+        padding: 24,
+        pitch: 0,
+        bearing: 0,
+        duration: 850,
+      });
+    }
+  }, [focus, mapReady, simPilot]);
 
-    const styles = getComputedStyle(document.documentElement);
-    const night = styles.getPropertyValue("--night").trim() || "#0c0e2a";
-    const signal = styles.getPropertyValue("--signal").trim() || "#eee9d8";
-    const hot = styles.getPropertyValue("--signal-hot").trim() || "#f5f1e2";
-
-    const candLatlng = (i: number): Leaflet.LatLngExpression => [
-      simBundle.candidates[i][1],
-      simBundle.candidates[i][0],
-    ];
-    const locLatlng = (i: number): Leaflet.LatLngExpression => [
-      simBundle.localities[i][1],
-      simBundle.localities[i][0],
-    ];
-
-    /* renderer en canvas: miles de aristas y círculos se rasterizan mejor
-       que como elementos SVG (evita el límite de rasterización de paths) */
-    const canvas = L.canvas({ padding: 0.3 });
-
-    /* velo nocturno bajo los datos: oscurece las teselas sin apagar la red */
-    const gVeil = L.layerGroup();
-    const veil = L.rectangle(
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map) return;
+    const atlasVisible = !simBundle;
+    setVisible(
+      map,
       [
-        [-85, -540],
-        [85, 540],
+        "pilot-halo",
+        "pilot-halo-yumbel",
+        "pilot-halo-biobio",
+        "pilot-points",
+        "pilot-points-yumbel",
+        "pilot-points-biobio",
+        "pilot-labels",
+        "atlas-dots",
       ],
-      {
-        pane: "simVeilPane",
-        stroke: false,
-        fillColor: night,
-        fillOpacity: 0.42,
-        interactive: false,
-      },
-    ).addTo(gVeil);
-
-    /* paso 0: localidades (neutras; el estado se revela en el paso 3) */
-    const gLoc = L.layerGroup();
-    const locs: LocMeta[] = simBundle.localities.map(([lon, lat, pop, status]) => {
-      const r = 2.5 + 5 * Math.min(1, Math.sqrt(pop || 1) / 34);
-      const marker = L.circleMarker([lat, lon], {
-        renderer: canvas,
-        radius: r,
-        stroke: true,
-        color: night,
-        weight: 1.1,
-        opacity: 0.85,
-        fillColor: hot,
-        fillOpacity: 0.9,
-      });
-      marker.bindTooltip(`${formatNumber(pop)} hab`, {
-        direction: "top",
-        offset: [0, -8],
-        className: "sim-tip",
-      });
-      marker.addTo(gLoc);
-      return { marker, pop, status, r };
-    });
-
-    /* pasos 1-3: antenas candidatas (triángulo) + alcance nominal ρ(a) */
-    const gCand = L.layerGroup();
-    const gRho = L.layerGroup();
-    const cands: CandMeta[] = simBundle.candidates.map(([lon, lat, radiusM, sel]) => {
-      const selected = sel === 1;
-      const icon = L.divIcon({
-        className: "sim-cand-outer",
-        iconSize: [26, 26],
-        iconAnchor: [13, 13],
-        html: `<div class="sim-cand"><svg viewBox="0 0 26 26"><path class="tri" d="M5 21 L13 6 L21 21"/><path class="tri2" d="M5 21 L13 6 L21 21"/><line class="beam" x1="13" y1="6" x2="13" y2="1"/><circle class="lamp" cx="13" cy="-1.5" r="4.5"/><circle class="lamp-ping" cx="13" cy="-1.5" r="4.5"/></svg></div>`,
-      });
-      const marker = L.marker([lat, lon], { icon, interactive: false, keyboard: false });
-      marker.addTo(gCand);
-      const rho = L.circle([lat, lon], {
-        renderer: canvas,
-        radius: radiusM,
-        stroke: true,
-        color: signal,
-        weight: 1,
-        opacity: selected ? 0.5 : 0.28,
-        dashArray: selected ? undefined : "3 5",
-        fill: false,
-        interactive: false,
-      });
-      rho.addTo(gRho);
-      return { marker, rho, sel: selected };
-    });
-
-    /* paso 2: aristas de cobertura (candidato → localidad) */
-    const gCov = L.layerGroup();
-    const gCovSel = L.layerGroup();
-    for (const [ci, di] of simBundle.coverageEdges) {
-      const line = L.polyline([candLatlng(ci), locLatlng(di)], {
-        renderer: canvas,
-        stroke: true,
-        color: "#ffffff",
-        weight: 0.7,
-        opacity: 0.18,
-        interactive: false,
-      });
-      if (simBundle.candidates[ci][3] === 1) {
-        line.addTo(gCovSel);
-        line.setStyle({ color: hot, weight: 0.85, opacity: 0.18 });
-      } else {
-        line.addTo(gCov);
-      }
+      atlasVisible,
+    );
+    for (const layer of [
+      "pilot-points",
+      "pilot-points-yumbel",
+      "pilot-points-biobio",
+    ]) {
+      if (!map.getLayer(layer)) continue;
+      map.setPaintProperty(layer, "circle-opacity", dimmed ? 0.28 : 1);
+      map.setPaintProperty(layer, "circle-stroke-width", [
+        "match",
+        ["get", "id"],
+        selectedId ?? "",
+        3,
+        1.5,
+      ]);
     }
+  }, [dimmed, mapReady, selectedId, simBundle]);
 
-    /* paso 3: red conectada entre las antenas elegidas */
-    const gConn = L.layerGroup();
-    for (const [a, b] of simBundle.connEdges) {
-      if (simBundle.candidates[a][3] !== 1 || simBundle.candidates[b][3] !== 1) continue;
-      L.polyline([candLatlng(a), candLatlng(b)], {
-        stroke: true,
-        color: night,
-        weight: 6,
-        opacity: 0.78,
-        interactive: false,
-      }).addTo(gConn);
-      L.polyline([candLatlng(a), candLatlng(b)], {
-        stroke: true,
-        color: hot,
-        weight: 3,
-        opacity: 0.95,
-        dashArray: "10 6",
-        className: "dash-flow",
-        interactive: false,
-      }).addTo(gConn);
-    }
-
-    /* halos de cobertura: sobre las localidades cubiertas (paso 3) */
-    const gHalo = L.layerGroup();
-    simBundle.localities.forEach(([lon, lat, pop, status]) => {
-      if (status !== 2) return;
-      const r = 2.5 + 5 * Math.min(1, Math.sqrt(pop || 1) / 34);
-      L.circleMarker([lat, lon], {
-        renderer: canvas,
-        radius: r + 4,
-        stroke: true,
-        color: signal,
-        weight: 1.1,
-        opacity: 0.72,
-        fillColor: signal,
-        fillOpacity: 0.1,
-        interactive: false,
-      }).addTo(gHalo);
-    });
-
-    simDataRef.current = {
-      bundle: simBundle,
-      canvas,
-      gVeil,
-      veil,
-      gLoc,
-      gHalo,
-      gCand,
-      gRho,
-      gCov,
-      gCovSel,
-      gConn,
-      locs,
-      cands,
-    };
-  }, [simBundle, mapReady]);
-
-  /* ── aplicación del paso de la secuencia + límites del piloto ── */
   useEffect(() => {
     const map = mapRef.current;
-    const atlas = atlasLayerRef.current;
-    if (!map) return;
-
-    /* fin de la simulación: restaurar atlas y límites del país */
-    if (!simPilot || !simBundle) {
-      if (atlas && !map.hasLayer(atlas)) map.addLayer(atlas);
-      const timer = window.setTimeout(() => recompositeOverlay(map), 120);
-      return () => window.clearTimeout(timer);
+    if (!mapReady || !map || !simBundle || !simPilot) return;
+    let cancelled = false;
+    const localities = featureCollection(
+      simBundle.localities.map(
+        ([longitude, latitude, population, status], index) => ({
+          type: "Feature",
+          id: index,
+          geometry: { type: "Point", coordinates: [longitude, latitude] },
+          properties: { population, status },
+        }),
+      ),
+    );
+    const candidates = featureCollection(
+      simBundle.candidates.map(
+        ([longitude, latitude, radius, selected], index) => ({
+          type: "Feature",
+          id: index,
+          geometry: { type: "Point", coordinates: [longitude, latitude] },
+          properties: { radius, selected },
+        }),
+      ),
+    );
+    const coverage = featureCollection(
+      simBundle.coverageEdges.map(([candidate, locality]) => ({
+        type: "Feature",
+        geometry: {
+          type: "LineString",
+          coordinates: [
+            simBundle.candidates[candidate].slice(0, 2) as [number, number],
+            simBundle.localities[locality].slice(0, 2) as [number, number],
+          ],
+        },
+        properties: { selected: simBundle.candidates[candidate][3] },
+      })),
+    );
+    setData(map, "sim-locality-points", localities);
+    setData(map, "sim-candidate-source", candidates);
+    setData(map, "sim-coverage-source", coverage);
+    for (const source of [
+      "sim-locality-polygons",
+      "sim-density-source",
+      "sim-nominal-source",
+      "sim-viewshed-union-source",
+      "sim-viewshed-source",
+      "sim-network-source",
+    ]) {
+      setData(map, source, EMPTY);
     }
+    antennaRef.current?.(null);
 
-    /* ocultar la capa del atlas durante la simulación */
-    if (atlas && map.hasLayer(atlas)) map.removeLayer(atlas);
-
-    const data = simDataRef.current;
-    if (!data || data.bundle !== simBundle) return;
-
-    const styles = getComputedStyle(document.documentElement);
-    const hot = styles.getPropertyValue("--signal-hot").trim() || "#f5f1e2";
-    const deep = styles.getPropertyValue("--signal-deep").trim() || "#8b8fd4";
-
-    const { gVeil, veil, gLoc, gHalo, gCand, gRho, gCov, gCovSel, gConn, locs, cands } = data;
-    const show = (g: Leaflet.LayerGroup, on: boolean) => {
-      if (on) g.addTo(map);
-      else map.removeLayer(g);
-    };
-
-    show(gVeil, true);
-    show(gLoc, simLayers.population);
-    show(gCand, simStep >= 1 && (simStep < 3 || simLayers.network));
-    show(gRho, simStep >= 2 && simLayers.coverage);
-    show(gCov, simStep >= 2 && simStep < 3 && simLayers.coverage);
-    show(gCovSel, simStep >= 3 && simLayers.coverage);
-    show(gConn, simStep >= 3 && simLayers.network);
-    show(gHalo, simStep >= 3 && simLayers.population);
-    veil.setStyle({ fillOpacity: simStep >= 3 ? 0.16 : simStep >= 2 ? 0.46 : 0.34 });
-
-    /* paso 3: revelar el estado de cobertura de cada localidad */
-    for (const { marker, pop, status, r } of locs) {
-      const covered = simStep >= 3 && status === 2;
-      const reachable = simStep >= 3 && status === 1;
-      const unreachable = simStep >= 3 && status === 0;
-      if (covered) {
-        marker.setStyle({ fillColor: hot, fillOpacity: 1, color: "#0c0e2a", weight: 1.4, opacity: 0.96 });
-        marker.setRadius(r + 1.5);
-        marker.setTooltipContent(`Población cubierta · ${formatNumber(pop)} hab`);
-      } else if (reachable) {
-        marker.setStyle({
-          fillColor: deep,
-          fillOpacity: 0.08,
-          color: deep,
-          weight: 1.8,
-          opacity: 0.95,
-        });
-        marker.setRadius(r);
-        marker.setTooltipContent(`Alcanzable · sin antena · ${formatNumber(pop)} hab`);
-      } else if (unreachable) {
-        marker.setStyle({ fillColor: "#0c0e2a", fillOpacity: 0.5, color: "#ffffff", weight: 0.55, opacity: 0.38 });
-        marker.setRadius(Math.max(1.5, r * 0.58));
-        marker.setTooltipContent(`Sin alcance · ${formatNumber(pop)} hab`);
-      } else {
-        marker.setStyle({ fillColor: hot, fillOpacity: 0.9, color: "#0c0e2a", weight: 1.1, opacity: 0.85 });
-        marker.setRadius(r);
-        marker.setTooltipContent(`${formatNumber(pop)} hab`);
+    const base = `/data/pilots/${simPilot.id}/viz`;
+    void (async () => {
+      const response = await fetch(publicAsset(`${base}/viz-manifest.json`));
+      const manifest = response.ok
+        ? ((await response.json()) as { artifacts?: Record<string, unknown> })
+        : null;
+      const loadArtifact = (name: string) =>
+        manifest?.artifacts?.[name]
+          ? readGeoJson(publicAsset(`${base}/${name}`))
+          : Promise.resolve(EMPTY);
+      const [polygons, nominal, network, density] = await Promise.all([
+          loadArtifact("localities.geojson"),
+          loadArtifact("nominal_radii.geojson"),
+          loadArtifact("solution_network.geojson"),
+          loadArtifact("ghs_pop.geojson"),
+        ]);
+      if (cancelled) return;
+        setData(map, "sim-locality-polygons", polygons as GeoJSON.GeoJSON);
+        setData(map, "sim-nominal-source", nominal as GeoJSON.GeoJSON);
+        setData(map, "sim-network-source", network as GeoJSON.GeoJSON);
+        setData(map, "sim-density-source", density as GeoJSON.GeoJSON);
+        for (const item of antennaMarkersRef.current) {
+          item.marker.remove();
+        }
+        antennaMarkersRef.current = [];
+        const maplibregl = await import("maplibre-gl");
+        const networkFeatures =
+          network.type === "FeatureCollection" ? network.features : [];
+        for (const feature of networkFeatures) {
+          if (
+            feature.geometry?.type !== "Point" ||
+            feature.properties?.feature_type !== "antenna"
+          ) {
+            continue;
+          }
+          const element = document.createElement("button");
+          element.type = "button";
+          element.className = "simulation-antenna-marker";
+          element.setAttribute(
+            "aria-label",
+            `Inspeccionar antena ${String(feature.properties.antenna_id)}`,
+          );
+          const root = createRoot(element);
+          root.render(<RadioTower aria-hidden size={20} strokeWidth={2} />);
+          element.addEventListener("click", () => {
+            document
+              .querySelectorAll(".simulation-antenna-marker.is-selected")
+              .forEach((node) => node.classList.remove("is-selected"));
+            element.classList.add("is-selected");
+            inspectAntenna(map, feature.properties, antennaRef);
+          });
+          const marker = new maplibregl.Marker({ element, anchor: "center" })
+            .setLngLat(feature.geometry.coordinates as [number, number])
+            .addTo(map);
+          antennaMarkersRef.current.push({ marker, element });
+        }
+      const hasBuildings = Boolean(manifest?.artifacts?.["buildings.pmtiles"]);
+      for (const layer of ["sim-buildings-unique", "sim-buildings"]) {
+        if (map.getLayer(layer)) map.removeLayer(layer);
       }
-    }
+      if (map.getSource("sim-buildings")) map.removeSource("sim-buildings");
+      if (hasBuildings) {
+          map.addSource("sim-buildings", {
+            type: "vector",
+            url: `pmtiles://${window.location.origin}${publicAsset(`${base}/buildings.pmtiles`)}`,
+            attribution: "Google Open Buildings v3 · CC BY 4.0",
+          });
+          map.addLayer({
+            id: "sim-buildings",
+            type: "fill-extrusion",
+            source: "sim-buildings",
+            "source-layer": "buildings",
+            minzoom: 12.5,
+            paint: {
+              "fill-extrusion-color": [
+                "match",
+                ["get", "coverage_status"],
+                "covered",
+                "#10B981",
+                "reachable_uncovered",
+                "#F59E0B",
+                "#F43F5E",
+              ],
+              "fill-extrusion-height": [
+                "min",
+                18,
+                [
+                  "max",
+                  3.5,
+                  ["*", 0.6, ["^", ["get", "area_in_meters"], 0.5]],
+                ],
+              ],
+              "fill-extrusion-opacity": 0.78,
+            },
+          });
+          map.addLayer({
+            id: "sim-buildings-unique",
+            type: "fill-extrusion",
+            source: "sim-buildings",
+            "source-layer": "buildings",
+            minzoom: 12.5,
+            filter: ["==", ["get", "serving_antennas"], ""],
+            paint: {
+              "fill-extrusion-color": "#FFF1F2",
+              "fill-extrusion-height": [
+                "+",
+                1.5,
+                [
+                  "min",
+                  18,
+                  [
+                    "max",
+                    3.5,
+                    ["*", 0.6, ["^", ["get", "area_in_meters"], 0.5]],
+                  ],
+                ],
+              ],
+              "fill-extrusion-opacity": 0.96,
+            },
+          });
+      }
+    })();
+    return () => {
+      cancelled = true;
+      for (const item of antennaMarkersRef.current) {
+        item.marker.remove();
+      }
+      antennaMarkersRef.current = [];
+    };
+  }, [mapReady, simBundle, simPilot]);
 
-    /* paso 3: resaltar las antenas de la solución */
-    for (const { marker, rho, sel } of cands) {
-      const on = simStep >= 3 && sel;
-      const markerElement = marker.getElement();
-      markerElement?.querySelector(".sim-cand")?.classList.toggle("is-sel", on);
-      markerElement?.classList.toggle("is-final-hidden", simStep >= 3 && !sel);
-      marker.setOpacity(simStep >= 3 ? (sel ? 1 : 0) : 1);
-      rho.setStyle(
-        on
-          ? { opacity: 0.72, weight: 1.4, dashArray: "", fill: true, fillOpacity: 0.075, fillColor: "#ffffff" }
-          : simStep >= 3
-            ? { opacity: 0, fill: false }
-            : { opacity: 0.22, weight: 1, dashArray: "3 5", fill: false },
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !simPilot || simStep < 2) return;
+    let cancelled = false;
+    const base = `/data/pilots/${simPilot.id}/viz`;
+    void (async () => {
+      const response = await fetch(publicAsset(`${base}/viz-manifest.json`));
+      if (!response.ok) return;
+      const manifest = (await response.json()) as {
+        artifacts?: Record<string, unknown>;
+      };
+      const union = manifest.artifacts?.["viewshed_solution_union.geojson"]
+        ? await readGeoJson(publicAsset(`${base}/viewshed_solution_union.geojson`))
+        : EMPTY;
+      if (cancelled) return;
+      setData(map, "sim-viewshed-union-source", union);
+      if (simStep >= 3) {
+        const solutionViewsheds = manifest.artifacts?.[
+          "viewsheds_solution_individual.geojson"
+        ]
+          ? "viewsheds_solution_individual.geojson"
+          : manifest.artifacts?.["viewsheds_individual.geojson"]
+            ? "viewsheds_individual.geojson"
+            : null;
+        const individual = solutionViewsheds
+          ? await readGeoJson(publicAsset(`${base}/${solutionViewsheds}`))
+          : EMPTY;
+        if (!cancelled) setData(map, "sim-viewshed-source", individual);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [mapReady, simPilot, simStep]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map) return;
+    const active = Boolean(simBundle);
+    setVisible(
+      map,
+      ["sim-locality-fill", "sim-locality-outline", "sim-localities"],
+      active && simLayers.population,
+    );
+    setVisible(map, ["sim-density"], active && simLayers.populationDensity);
+    setVisible(map, ["sim-nominal"], active && simLayers.nominalRange);
+    setVisible(
+      map,
+      ["sim-viewshed-union", "sim-viewshed-union-outline"],
+      active && simLayers.losCoverage,
+    );
+    setVisible(
+      map,
+      ["sim-viewshed-selected", "sim-unique-localities"],
+      false,
+    );
+    setVisible(
+      map,
+      ["sim-coverage-links"],
+      active && simStep === 2 && simLayers.losCoverage,
+    );
+    setVisible(
+      map,
+      ["sim-network-glow", "sim-network-mst", "sim-antennas"],
+      active && simStep >= 3 && simLayers.network,
+    );
+    for (const item of antennaMarkersRef.current) {
+      item.element.hidden = !(active && simStep >= 3 && simLayers.network);
+    }
+    setVisible(map, ["sim-network-redundant"], false);
+    setVisible(
+      map,
+      ["sim-candidates"],
+      active && simStep >= 1 && simStep < 3,
+    );
+    setVisible(
+      map,
+      ["sim-buildings", "sim-buildings-unique"],
+      active && simLayers.buildings,
+    );
+    if (map.getLayer("sim-nominal")) {
+      map.setFilter(
+        "sim-nominal",
+        simStep >= 3 ? ["==", ["get", "selected"], true] : null,
       );
     }
-
-  }, [simPilot, simBundle, simStep, simLayers, mapReady]);
+  }, [mapReady, simBundle, simLayers, simStep]);
 
   return (
     <div
-      className="absolute inset-0 z-0 isolate"
-      role="application"
-      aria-label="Mapa topográfico de Chile con las localidades de los pilotos. Seleccione un punto brillante para abrir su carta de impacto."
+      className="absolute inset-0"
+      aria-label="Mapa geoespacial interactivo"
     >
-      <div ref={containerRef} className="absolute inset-0" />
-
-      {/* leyenda de cobertura de la capa de localidades (solo atlas) */}
-      {!simPilot && (
-        <div
-          className="pointer-events-none absolute bottom-3 left-3 z-[900] hidden rounded-md border border-white/10 bg-night-2/85 px-3 py-2 backdrop-blur-sm sm:block"
-          style={{ fontFamily: "var(--font-carto)" }}
-        >
-          <p className="text-[9px] uppercase tracking-[0.18em] text-white/45">
-            Población rural · motor exacto
-          </p>
-          <ul className="mt-1.5 space-y-1">
-            <li className="flex items-center gap-2 text-[11px] text-white/80">
-              <span className="inline-block h-2 w-2 rounded-full bg-signal-hot shadow-[0_0_6px_1px_var(--signal-deep)]" />
-              Población cubierta
-            </li>
-            <li className="flex items-center gap-2 text-[11px] text-white/55">
-              <span className="inline-block h-2 w-2 rounded-full bg-white/25" />
-              Pendiente de cobertura
-            </li>
-          </ul>
-        </div>
-      )}
-
-      {/* velo al abrir la carta lateral */}
-      {dimmed && (
-        <div className="pointer-events-none absolute inset-0 z-[900] bg-night/50" aria-hidden />
-      )}
-
-      {/* atribución de la capa base */}
-      <div
-        className="pointer-events-none absolute bottom-3 right-3 z-[900] rounded-md border border-white/15 bg-night-2/85 px-3 py-1.5 text-right backdrop-blur-sm"
-        style={{ fontFamily: "var(--font-carto)" }}
-      >
-        <p className="text-[11px] font-semibold leading-tight text-white/85">
-          Mapa topográfico
-        </p>
-        <p className="text-[9px] leading-tight text-white/45">
-          © OpenStreetMap · SRTM · OpenTopoMap
-        </p>
-      </div>
+      <div ref={containerRef} className="h-full w-full" />
     </div>
   );
 }

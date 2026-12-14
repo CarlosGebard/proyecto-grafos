@@ -4,6 +4,7 @@ proyecto-grafos) para el visor Next.js: salida en public/data/pilots/*.json."""
 
 import json
 import math
+import shutil
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]  # raíz del repositorio
@@ -205,3 +206,13 @@ for out_id, src_id in ZONES.items():
     json.dump(bundle, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
     print(out, f"{out.stat().st_size/1024:.0f} KB",
           f"loc={len(localities)} cand={len(candidates)} conn={len(conn_edges)} cov={len(coverage_edges)}")
+
+    # Las capas MapLibre se generan junto a la corrida y se publican sin
+    # reinterpretarlas. El manifiesto con hashes sigue siendo la autoridad.
+    viz_source = d / "viz"
+    if viz_source.exists():
+        viz_target = DST / out_id / "viz"
+        if viz_target.exists():
+            shutil.rmtree(viz_target)
+        shutil.copytree(viz_source, viz_target)
+        print(viz_target, f"{len(list(viz_target.iterdir()))} artefactos viz")

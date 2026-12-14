@@ -1,59 +1,59 @@
 {
   "instancia": "metropolitana",
   "k": 5,
-  "repeticiones": 7,
-  "fecha": "2026-12-05T13:29:15+00:00",
+  "repeticiones": 3,
+  "fecha": "2026-12-14T01:30:53+00:00",
   "maquina": {
-    "cpu": "Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz",
+    "cpu": "Intel(R) Core(TM) i7-8665U CPU @ 1.90GHz",
     "nucleos": 8,
-    "sistema": "Linux-7.3.6-11-omarchy-x86_64-with-glibc2.44",
-    "python": "3.12.16"
+    "sistema": "Linux-6.18.62-1-lts-x86_64-with-glibc2.44",
+    "python": "3.12.13"
   },
   "algoritmos": {
     "exacto_conectado": {
-      "evaluaciones": 278087,
-      "poblacion_cubierta": 26136.0,
-      "mediana_s": 9.9123,
-      "minimo_s": 9.7393,
-      "maximo_s": 10.7523,
-      "cpu_mediana_s": 9.8697,
-      "us_por_evaluacion": 35.644,
-      "registrado_en_corrida_s": 8.025109625999903
+      "evaluaciones": 359282,
+      "poblacion_cubierta": 28736.0,
+      "mediana_s": 6.5035,
+      "minimo_s": 6.42,
+      "maximo_s": 6.5685,
+      "cpu_mediana_s": 6.4726,
+      "us_por_evaluacion": 18.101,
+      "registrado_en_corrida_s": 2.3443092399975285
     },
     "exacto_libre": {
-      "evaluaciones": 384167,
-      "poblacion_cubierta": 26136.0,
-      "mediana_s": 15.7866,
-      "minimo_s": 15.2064,
-      "maximo_s": 18.6905,
-      "cpu_mediana_s": 15.7017,
-      "us_por_evaluacion": 41.093,
-      "registrado_en_corrida_s": 13.227245320000293
+      "evaluaciones": 443703,
+      "poblacion_cubierta": 28736.0,
+      "mediana_s": 7.2436,
+      "minimo_s": 7.0102,
+      "maximo_s": 7.3509,
+      "cpu_mediana_s": 7.1896,
+      "us_por_evaluacion": 16.325,
+      "registrado_en_corrida_s": null
     },
     "goloso_conectado": {
-      "evaluaciones": 4097,
-      "poblacion_cubierta": 26136.0,
-      "mediana_s": 0.0398,
-      "minimo_s": 0.0362,
-      "maximo_s": 0.0426,
-      "cpu_mediana_s": 0.0396,
-      "us_por_evaluacion": 9.72,
-      "registrado_en_corrida_s": 0.03218954099975235
+      "evaluaciones": 4190,
+      "poblacion_cubierta": 28736.0,
+      "mediana_s": 0.0141,
+      "minimo_s": 0.014,
+      "maximo_s": 0.0142,
+      "cpu_mediana_s": 0.0141,
+      "us_por_evaluacion": 3.365,
+      "registrado_en_corrida_s": 0.005140578956343234
     }
   },
   "pipeline_registrado": {
     "etapas_s": {
-      "population": 1.6245964409999942,
-      "dem": 7.3761527389997354,
-      "water_constraints": 0.2022843800004921,
-      "candidates": 0.20811075600067852,
-      "coverage_graph": 1.0146886539996558,
-      "connectivity_graph": 0.062487205999786966,
-      "visualization": 2.51733138399959,
-      "terrain_export": 0.07003735699981917
+      "population": 0.04181715799495578,
+      "dem": 0.06241074297577143,
+      "water_constraints": 0.24910396407358348,
+      "candidates": 0.2534340360434726,
+      "coverage_graph": 0.15705555700697005,
+      "connectivity_graph": 0.06333323591388762,
+      "visualization": 2.0263010379858315,
+      "terrain_export": 0.07596636808011681
     },
-    "total_s": 36.90866945899961,
-    "python_corrida": "3.14.8",
-    "fecha_corrida": "2026-11-19T17:45:05.428053+00:00"
+    "total_s": 6.282212498947047,
+    "python_corrida": "3.12.13",
+    "fecha_corrida": "2026-12-13T21:03:17.966736+00:00"
   }
 }

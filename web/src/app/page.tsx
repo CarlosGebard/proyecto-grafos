@@ -6,6 +6,7 @@ import { ArrowLeft, MousePointerClick } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   ChileMap,
+  type AntennaInspection,
   type MapFocus,
   type MapZoomApi,
 } from "@/components/atlas/chile-map";
@@ -39,6 +40,8 @@ export default function Home() {
     simulationLayersForStep(0),
   );
   const [mapZoom, setMapZoom] = useState<number | null>(null);
+  const [antennaInspection, setAntennaInspection] =
+    useState<AntennaInspection>(null);
   const zoomApiRef = useRef<MapZoomApi>(null);
 
   // cargar los paquetes de simulación (artefactos versionados de la corrida)
@@ -99,6 +102,7 @@ export default function Home() {
     setSimStep(0);
     setSimLayers(simulationLayersForStep(0));
     setMapZoom(null);
+    setAntennaInspection(null);
   }, []);
 
   // entrar a la simulación: el mapa vuela a la ventana de estudio (transición única)
@@ -110,6 +114,7 @@ export default function Home() {
       setSimStep(0);
       setSimLayers(simulationLayersForStep(0));
       setPhase("flying");
+      setAntennaInspection(null);
       window.setTimeout(() => setPhase("sim"), 1200);
     },
     [bundles],
@@ -121,6 +126,7 @@ export default function Home() {
     setSimStep(0);
     setSimLayers(simulationLayersForStep(0));
     setMapZoom(null);
+    setAntennaInspection(null);
   }, []);
 
   const handleSimulationStepChange = useCallback((step: number) => {
@@ -166,6 +172,7 @@ export default function Home() {
             simLayers={simLayers}
             zoomApi={zoomApiRef}
             onZoomChange={setMapZoom}
+            onAntennaSelect={setAntennaInspection}
           />
 
           {/* barra superior del atlas */}
@@ -220,6 +227,7 @@ export default function Home() {
                 zoomApi={zoomApiRef}
                 zoomLevel={mapZoom}
                 mapSettled={phase === "sim"}
+                antennaInspection={antennaInspection}
               />
             )}
           </AnimatePresence>
