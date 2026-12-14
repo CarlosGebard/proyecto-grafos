@@ -35,7 +35,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "https://github.com/CarlosGebard/proyecto-grafos"
-SITE = "https://not-narleeek.github.io/proyecto-grafos/"
+SITE = "https://carlosgebard.github.io/proyecto-grafos/"
 README = "README.md"
 REPORT = "informe/entregables/Grafos_y_Algoritmos___Informe.pdf"
 LFS_POINTER = b"version https://git-lfs.github.com/spec/v1"

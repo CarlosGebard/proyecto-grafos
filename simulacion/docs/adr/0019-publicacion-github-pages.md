@@ -7,12 +7,11 @@ fuente y un README con acceso al software desplegado en la web, de modo que se
 pueda confirmar que el sitio corresponde al código entregado; además el
 software se presenta funcionando en la web. No existía despliegue: el README
 sólo documentaba un túnel temporal de Cloudflare. Coexisten dos front-ends:
-la app Next.js «Red Austral» (`web/`, compilada con `output: "standalone"`,
-que exige un servidor Node) y el visor 3D estático
+la app Next.js «Red Austral» (`web/`, compilada con `output: "export"`) y el visor 3D estático
 (`simulacion/web-conectividad/`, que lee `../outputs/<piloto>/`). GitHub
-Pages es el único alojamiento alcanzable sin cuentas nuevas, y en el
-repositorio del grupo la cuenta que publica no es administradora: allí no
-puede habilitarse Pages.
+Pages es el alojamiento elegido porque no requiere cuentas ni infraestructura
+adicionales. Inicialmente se publicó mediante un repositorio invocador; para la
+entrega final se habilitó Pages directamente en el repositorio fuente.
 
 ## Decisión
 
@@ -27,11 +26,10 @@ puede habilitarse Pages.
    compilado el <fecha>», con enlace al commit. Servidas en desarrollo el
    archivo no existe y la línea no se muestra.
 3. **Publicación por GitHub Actions**: `.github/workflows/publicar.yml` es un
-   flujo reutilizable (`workflow_call`) que descarga el código fuente en una
-   ref, ejecuta `scripts/build-site.sh` y despliega en el Pages del
-   repositorio que lo invoca. Lo invoca `not-narleeek/proyecto-grafos`
-   (cuenta con Pages habilitado), a mano o cada madrugada, siempre desde
-   `main` de `CarlosGebard/proyecto-grafos`.
+   flujo ejecutable a mano (`workflow_dispatch`) y reutilizable
+   (`workflow_call`) que descarga el código fuente en una ref, ejecuta
+   `scripts/build-site.sh` y despliega en Pages. La entrega final se publica
+   directamente desde `main` de `CarlosGebard/proyecto-grafos`.
 4. **Empaquetado verificado**: `scripts/package-delivery.py` lee
    `version.json` del sitio y se niega a armar la entrega si el sitio no se
    compiló desde el commit que se empaqueta; después comprueba blob por blob
@@ -42,8 +40,8 @@ puede habilitarse Pages.
 
 ## Consecuencias
 
-- URLs: <https://not-narleeek.github.io/proyecto-grafos/> (Red Austral) y
-  <https://not-narleeek.github.io/proyecto-grafos/web-conectividad/>
+- URLs: <https://carlosgebard.github.io/proyecto-grafos/> (Red Austral) y
+  <https://carlosgebard.github.io/proyecto-grafos/web-conectividad/>
   (visor 3D). El sitio se publica desde `main`; una publicación posterior a
   la entrega se distingue por el commit del pie.
 - La app ya no se sirve con `npm start` (no hay servidor): `npm run build`
@@ -54,8 +52,8 @@ puede habilitarse Pages.
 - `scripts/build-site.sh` también corre desde el paquete de entrega, que no
   trae `.git`: publica los pilotos que declara `zones.js` y, sin commit, el
   pie enlaza al repositorio en vez de a un commit.
-- Si el repositorio del grupo habilita Pages (Settings → Pages → Source:
-  GitHub Actions), el mismo flujo se lanza desde su pestaña Actions.
+- Pages usa como fuente GitHub Actions y el flujo se lanza desde la pestaña
+  Actions del repositorio fuente.
 - `SHP.rar` (objeto de Git LFS) y los documentos fuente de terceros de
   `simulacion/data/` no van en el paquete de entrega; `REVISION.txt` lo
   declara con la URL de descarga del primero.

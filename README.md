@@ -31,8 +31,8 @@ los resultados de los tres pilotos quedan versionados junto al código.
 
 | Aplicación | URL | Qué muestra |
 | --- | --- | --- |
-| **Red Austral** | <https://not-narleeek.github.io/proyecto-grafos/> | Portada, atlas de Chile, simulación por pasos de cada piloto y Laboratorio del algoritmo |
-| **Visor 3D** | <https://not-narleeek.github.io/proyecto-grafos/web-conectividad/> | Relieve del DEM en 3D, recorrido del algoritmo y carta de restricciones aplicadas |
+| **Red Austral** | <https://carlosgebard.github.io/proyecto-grafos/> | Portada, atlas de Chile, simulación por pasos de cada piloto y Laboratorio del algoritmo |
+| **Visor 3D** | <https://carlosgebard.github.io/proyecto-grafos/web-conectividad/> | Relieve del DEM en 3D, recorrido del algoritmo y carta de restricciones aplicadas |
 
 Recorrido en dos minutos (Red Austral):
 
@@ -54,7 +54,7 @@ En el visor 3D, «Iniciar simulación» recorre las mismas fases sobre el reliev
 
 1. Al pie de la portada de ambas aplicaciones: «Código fuente:
    github.com/CarlosGebard/proyecto-grafos · commit `xxxxxxx` · compilado el …». Los mismos
-   datos están en <https://not-narleeek.github.io/proyecto-grafos/version.json>
+   datos están en <https://carlosgebard.github.io/proyecto-grafos/version.json>
    (`commit`, `built_at`, `run_url`).
 2. Ese commit es el que indica `REVISION.txt`. Su árbol público se abre en
    `https://github.com/CarlosGebard/proyecto-grafos/commit/<commit>`.
@@ -63,7 +63,7 @@ En el visor 3D, «Iniciar simulación» recorre las mismas fases sobre el reliev
 4. La publicación es un flujo público de GitHub Actions —`.github/workflows/publicar.yml`
    de este repositorio— que descarga ese commit y ejecuta `scripts/build-site.sh`, el mismo
    script que arma el sitio en local. Cada ejecución queda registrada en
-   <https://github.com/not-narleeek/proyecto-grafos/actions>.
+   <https://github.com/CarlosGebard/proyecto-grafos/actions>.
 
 El sitio sigue la rama `main`. Si el pie indica un commit posterior al de `REVISION.txt`,
 el sitio se republicó después de armar esta entrega; el código entregado es el del commit

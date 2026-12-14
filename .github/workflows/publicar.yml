@@ -1,8 +1,8 @@
-# Publica el sitio estático en GitHub Pages (ADR 0019). Es un flujo
-# reutilizable: lo invoca el repositorio de publicación —el que tiene Pages
-# habilitado— y compila el código de este repositorio con scripts/build-site.sh.
+# Publica el sitio estático en GitHub Pages (ADR 0019). Se ejecuta directamente
+# en este repositorio mediante workflow_dispatch y también puede reutilizarse
+# desde otro repositorio mediante workflow_call.
 #
-# El flujo invocador vive en el repositorio con Pages habilitado:
+# Un repositorio externo con Pages habilitado también puede reutilizarlo así:
 #
 #   on: [workflow_dispatch, schedule]
 #   permissions:
